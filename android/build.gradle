@@ -27,16 +27,28 @@ buildscript {
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:9.4.1'
+        // Only applied under AGP 8 (Capacitor 8 apps), see below. 2.2.10 is the Kotlin Gradle plugin
+        // AGP 9.4.1 itself depends on, so on AGP 9 this line adds nothing new to the classpath.
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10'
     }
 }
 
 apply plugin: 'com.android.library'
+// The sources are Kotlin. AGP 9 (Capacitor 9) compiles Kotlin itself and refuses the separate Kotlin
+// plugin; AGP 8 (Capacitor 8) needs it, or the `kotlin { }` block below fails with "Could not find
+// method kotlin()". An app's AGP wins over the version above, so this asks the one actually loaded.
+if (com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() < 9) {
+    apply plugin: 'org.jetbrains.kotlin.android'
+}
 
 android {
     namespace = "io.github.aaronksaunders.shopifycheckoutkit"
     compileSdk = rootProject.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 37
     defaultConfig {
-        minSdkVersion rootProject.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 26
+        // Never below 26, even if the app asks for less (new Capacitor 8 apps set 24): an app below 26
+        // then fails the manifest merge with a message to raise its minSdkVersion, instead of building
+        // a plugin that was never tested there.
+        minSdkVersion Math.max(26, (rootProject.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 26) as int)
         versionCode 1
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

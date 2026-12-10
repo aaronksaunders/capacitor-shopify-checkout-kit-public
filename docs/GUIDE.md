@@ -1,6 +1,6 @@
 # User guide
 
-This guide takes you from a Shopify store and a Capacitor 9 app to a working checkout on a device, and then, optionally, to customers who sign in and get a checkout with their details filled in. It assumes you have installed the plugin ([step 1 of Start here](../README.md#start-here)). For every method and type, see the [API reference](../README.md#api).
+This guide takes you from a Shopify store and a Capacitor 8 or 9 app to a working checkout on a device, and then, optionally, to customers who sign in and get a checkout with their details filled in. It assumes you have installed the plugin ([step 1 of Start here](../README.md#start-here)). For every method and type, see the [API reference](../README.md#api).
 
 Follow these sections in order the first time:
 
@@ -717,7 +717,7 @@ export async function watchPreload(): Promise<void> {
 
 A customer who signs in gets a checkout that opens with their email, saved address and shipping method filled in. The plugin does the whole job natively: Shopify's sign-in page, the token exchange, storing and refreshing the session, attaching the customer to the cart, and sign-out. Your JavaScript never sees a token, only who is signed in.
 
-> **Not yet verified everywhere.** Sign-in inside the app, attach, a prefilled checkout, a session that survives a relaunch, and sign-out have been tried end to end on the iOS simulator and an Android emulator (API 33), with the emailed one-time code. Also tried: closing the sign-in page by swiping it down (iOS) or with Back (Android), sign-out while offline (Android), and Android's "Don't keep activities" with the page open. Not yet tried: `presentation: 'system'` on Android (Auth Tab or Custom Tab; the test emulator's Chrome 109 has no Auth Tab), a cart attached more than an hour earlier, other sign-in methods (Shop, passkeys), real devices, and whether checkout offers store credit, saved cards or B2B pricing to the attached customer.
+> **Not yet verified everywhere.** Sign-in inside the app, attach, a prefilled checkout, a session that survives a relaunch, and sign-out have been tried end to end on the iOS simulator and an Android emulator (API 33), with the emailed one-time code. Sign-in has also been tested on physical iOS and Android devices. Also tried: closing the sign-in page by swiping it down (iOS) or with Back (Android), sign-out while offline (Android), and Android's "Don't keep activities" with the page open. Not yet tried: `presentation: 'system'` on Android (Auth Tab or Custom Tab; the test emulator's Chrome 109 has no Auth Tab), a cart attached more than an hour earlier, other sign-in methods (Shop, passkeys), and whether checkout offers store credit, saved cards or B2B pricing to the attached customer.
 
 Why native: Shopify's token and logout endpoints refuse requests from the app's web view (`capacitor://localhost` on iOS, `https://localhost` on Android), so a JavaScript OAuth library cannot finish the sign-in.
 
@@ -810,7 +810,7 @@ What was measured on the test store (December 2026, Customer Account API `2026-1
 
 A signed-in customer can see their orders: a list you can page, search and sort, one order in full, and a one-call "where is my order". It needs [Customer sign-in](#customer-sign-in) first (same `configureCustomerAccounts` settings and the same `customer-account-api:full` scope, so nothing new to set up in the store). The plugin reads the orders natively from the Customer Account API with the stored session, refreshing it when needed; your JavaScript never sees a token. Web rejects every order method with `UNIMPLEMENTED`.
 
-> **Not yet verified everywhere.** The field names and status values were checked against Shopify's Customer Account API reference (`2026-10`), and the mapping is unit tested on both platforms. The order list and order detail have been run against a live store on the iOS simulator and an Android emulator, and sorting by total and search on the emulator. Not yet tried against a store: physical devices, `getOrderTracking`, lookup by `orderNumber`, date filters, loading a second page, and orders with refunds, discounts, more lines than one call returns or several tracking events. Also not verified: how long a new order takes to appear, search matching on product names, and the `name:` lookup behind `orderNumber` for stores with an order-number prefix or suffix.
+> **Not yet verified everywhere.** The field names and status values were checked against Shopify's Customer Account API reference (`2026-10`), and the mapping is unit tested on both platforms. The order list and order detail have been run against a live store on the iOS simulator and an Android emulator, and sorting by total and search on the emulator. Order history has also been tested on physical iOS and Android devices. Not yet tried against a store: `getOrderTracking`, lookup by `orderNumber`, date filters, loading a second page, and orders with refunds, discounts, more lines than one call returns or several tracking events. Also not verified: how long a new order takes to appear, search matching on product names, and the `name:` lookup behind `orderNumber` for stores with an order-number prefix or suffix.
 
 ### List, page, search and sort
 
@@ -1298,6 +1298,10 @@ The store has a storefront password. See [Password-protected development stores]
 ### `cart_completed`
 
 The cart was already checked out. A cart can complete only once. Create a new cart after every `checkoutComplete`, and do not reuse its `checkoutUrl`.
+
+### Capacitor 8: minimum version errors at sync or build
+
+`requires minimum platform version 16.0 for the iOS platform, but this target supports 15.0`, `required a higher minimum deployment target` (CocoaPods) or `uses-sdk:minSdkVersion 24 cannot be smaller than version 26 declared in library [:capacitor-shopify-checkout-kit]` mean the app still has Capacitor 8's defaults. Raise the iOS deployment target to 16.0 (and the Podfile platform with CocoaPods) and `minSdkVersion` to 26, then run `npx cap sync` again. See [Capacitor 8](../README.md#capacitor-8).
 
 ### Plugin is not implemented
 

@@ -1,0 +1,12 @@
+---
+// Footer override: Starlight's own footer, then a line crediting Clearly Innovative on every page.
+import Default from '@astrojs/starlight/components/Footer.astro';
+---
+<Default><slot /></Default>
+<p class="ci-footer">
+  Built and maintained by <a href="https://www.clearlyinnovative.com">Clearly Innovative</a>, Washington, DC.
+  Need a native Shopify app? <a href="https://www.clearlyinnovative.com/contact">Talk to us</a>.
+</p>
+<style>
+  .ci-footer { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--sl-color-hairline); font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+</style>

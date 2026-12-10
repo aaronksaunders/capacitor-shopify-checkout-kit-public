@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Documented
+
+- `getOrderTracking` has been tested against a live store on physical iOS and Android devices.
+- What has been tested, and what is still open, is now one [Test coverage](docs/GUIDE.md#test-coverage) table in the guide, in place of the verification notes spread across the guide and README.
+- A docs site under `site/` (Astro Starlight), generated from this README, the guide and this changelog, and deployed to GitHub Pages from the public repository.
+
 ## 0.2.0 (2026-12-10)
 
 ### Added
@@ -127,7 +135,7 @@ First release: a Capacitor 9 plugin for Shopify Checkout Kit v4.
 - Android: file uploads, camera and microphone are not available inside checkout, so payment
   methods that ask for an ID photo or document cannot be completed there. iOS supports them.
 - Customer sign-in has been tried end to end on the iOS simulator and an Android emulator, with
-  sign-in inside the app and the emailed one-time code. Not yet verified: `presentation: 'system'`
+  sign-in inside the app and the emailed one-time code. Still open at this release: `presentation: 'system'`
   on Android (Auth Tab or Custom Tab), real devices, a cart attached more than an hour earlier, and
   other sign-in methods such as Shop or passkeys.
 - Order history has been run against a live store on the iOS simulator and an Android emulator, but

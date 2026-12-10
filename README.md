@@ -1,4 +1,6 @@
-# capacitor-shopify-checkout-kit
+# Capacitor Shopify Checkout Kit
+
+`capacitor-shopify-checkout-kit` · [Docs site](https://aaronksaunders.github.io/capacitor-shopify-checkout-kit-public/) · Built and maintained by [Clearly Innovative](https://www.clearlyinnovative.com)
 
 Capacitor plugin for [Shopify Checkout Kit](https://github.com/Shopify/checkout-kit) v4. It shows a store's real Shopify checkout in a native sheet on iOS and Android, and reports what happens in it as typed events (start, update, complete, fail, dismiss, link click). Checkout can be preloaded so it opens faster, and the native sheet can be themed. You create the cart with the Storefront API; the plugin presents its `checkoutUrl`.
 
@@ -303,7 +305,7 @@ For analytics, `capacitor-shopify-checkout-kit/analytics` provides `toAnalyticsE
 | `getConfiguration().title` | Always set | Missing while the localized default is used | As configured |
 | `sdkVersion` | Native SDK version | Native SDK version | `web` |
 | Customer sign-in setup | None | `shopifyCustomerAccountShopId` in `variables.gradle` | Not supported: every customer method rejects `UNIMPLEMENTED` |
-| Sign-in with `presentation: 'system'` | `ASWebAuthenticationSession` | Auth Tab when the browser supports one, otherwise a Custom Tab (not yet verified) | Not applicable |
+| Sign-in with `presentation: 'system'` | `ASWebAuthenticationSession` | Auth Tab when the browser supports one, otherwise a Custom Tab | Not applicable |
 
 ## Known limitations
 
@@ -312,12 +314,10 @@ For analytics, `capacitor-shopify-checkout-kit/analytics` provides `toAnalyticsE
 - Draft order invoice URLs emit only `checkoutDismiss`, so a completed order is not reported ([Shopify/checkout-kit#1031](https://github.com/Shopify/checkout-kit/issues/1031)).
 - Only absolute `https://` URLs are accepted (surrounding whitespace is ignored). Anything else, including `http://`, rejects with `INVALID_URL`.
 - Password-protected storefronts are not supported: checkout fails with `storefront_password_required`. Development stores always have a password; for a testing-only workaround with `channel=headless-storefronts`, see [Password-protected development stores](docs/GUIDE.md#password-protected-development-stores).
-- **Customer sign-in** has been tried end to end on physical iOS and Android devices, as well as the iOS simulator and an Android emulator, with sign-in inside the app and the emailed one-time code. Not yet verified: `presentation: 'system'` on Android (Auth Tab, which needs a browser such as Chrome 137 or later, or Custom Tab), a cart attached more than an hour earlier, and other sign-in methods such as Shop or passkeys. See [Customer sign-in](docs/GUIDE.md#customer-sign-in).
 - iOS: if an `attachCustomerToCart` that was still in flight during `signOutCustomer({ cartId })` rejects `REQUEST_FAILED`, call `signOutCustomer({ cartId })` again: Shopify may have attached the customer anyway. An attach that succeeds late removes the customer itself.
-- **Order history** has been run against a live store on physical iOS and Android devices, as well as the iOS simulator and an Android emulator, but not every call or field has been tried. See what is untested under [Order history](docs/GUIDE.md#order-history).
-- Attaching a signed-in customer prefills checkout (email, address, shipping method). Whether checkout also offers what depends on being signed in, such as store credit, saved cards or B2B pricing, is not verified; there are open reports of store credit missing in app checkout.
+- `checkPendingCheckout` reporting `ordered` means "probably placed": an expired cart also disappears. See [Orders whose `checkoutComplete` was lost](docs/GUIDE.md#orders-whose-checkoutcomplete-was-lost).
+- What has been tested against a live store, and what is still open, is listed in [Test coverage](docs/GUIDE.md#test-coverage).
 - Payment methods that hand off to another app (bank apps, buy now pay later) need a way back into your app: Universal Links on iOS and App Links on Android, on your own domain. The plugin does not set these up and the guide does not cover them yet; see Shopify's [offsite payments](https://shopify.dev/docs/storefronts/mobile/checkout-kit/offsite-payments) page.
-- Lost-order detection (`checkPendingCheckout`) has not caught a real lost order yet, and `ordered` means "probably placed", since an expired cart also disappears. A test order on a development store confirmed that the Storefront API returns the cart before payment and `null` after; the check itself was tested on iOS with a cart that no longer exists, and on Android only in unit tests. In a real checkout closed while it said "Processing", `checkoutComplete` still arrived, so the check was not needed. See [Orders whose `checkoutComplete` was lost](docs/GUIDE.md#orders-whose-checkoutcomplete-was-lost).
 - **Android: no file uploads, camera or microphone in checkout.** The plugin cancels file pickers and denies camera and microphone requests from the checkout page, so a payment method that asks for a document or ID photo (some buy now pay later providers do) cannot be completed on Android. iOS handles these natively. Ordinary checkouts do not ask for them. See [Platform differences](#platform-differences).
 - Accelerated checkout buttons (Apple Pay and Shop Pay buttons outside checkout) are not wrapped.
 - Web apps and PWAs are not supported; see the note at the top of this page.
@@ -1827,7 +1827,9 @@ Where the customer sign-in page is shown.
 
 Construct a type with a set of properties K of type T
 
-<code>{ [P in K]: T; }</code>
+<code>{
+ [P in K]: T;
+ }</code>
 
 
 #### CheckoutErrorCode

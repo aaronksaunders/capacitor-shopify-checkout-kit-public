@@ -1,0 +1,47 @@
+# Builds the docs site (site/) and deploys it to GitHub Pages. Runs only in the public repository,
+# which `npm run export:public` copies this file and site/ into; in this private repository the jobs
+# are skipped. Pages are regenerated from README.md, docs/GUIDE.md and CHANGELOG.md first, so the
+# site always matches the docs in the same commit. Enable Pages with "GitHub Actions" as the source.
+name: Deploy docs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'aaronksaunders/capacitor-shopify-checkout-kit-public'
+    runs-on: ubuntu-latest
+    env:
+      SITE_BASE: /capacitor-shopify-checkout-kit-public/
+      SITE_URL: https://aaronksaunders.github.io
+      # Live npm-download and CI badges on the landing page (shields.io).
+      PUBLIC_LIVE_BADGES: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Generate pages from README, guide and changelog
+        run: python3 site/scripts/gen.py . site/src/content/docs
+      - uses: withastro/action@v3
+        with:
+          path: ./site
+
+  deploy:
+    if: github.repository == 'aaronksaunders/capacitor-shopify-checkout-kit-public'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

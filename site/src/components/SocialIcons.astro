@@ -1,0 +1,15 @@
+---
+// Header override: a "by Clearly Innovative" link before Starlight's own social icons, so the
+// maintainer is named on every page. See https://starlight.astro.build/guides/overriding-components/
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+---
+<a class="ci-header" href="https://www.clearlyinnovative.com" title="Built and maintained by Clearly Innovative">
+  <span>by</span> Clearly Innovative
+</a>
+<Default><slot /></Default>
+<style>
+  .ci-header { display: none; align-items: center; gap: .3rem; padding: .25rem .65rem; border-radius: 999px; background: #132d6e; color: #fff; font-size: var(--sl-text-xs); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .ci-header span { font-weight: 400; opacity: .8; }
+  .ci-header:hover { background: #1d3f94; }
+  @media (min-width: 50rem) { .ci-header { display: inline-flex; } }
+</style>

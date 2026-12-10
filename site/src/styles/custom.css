@@ -1,0 +1,65 @@
+:root {
+  --sl-color-accent-low: #10243f;
+  --sl-color-accent: #2f7df6;
+  --sl-color-accent-high: #c9defe;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #dbe8fe;
+  --sl-color-accent: #1d5fd6;
+  --sl-color-accent-high: #0f2f6b;
+}
+.compare table { width: 100%; }
+.compare td:first-child { font-weight: 600; white-space: nowrap; }
+.disclaimer { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+.badges { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: 0 !important; }
+.badges a { text-decoration: none; display: inline-flex; }
+.pill { font-size: 12px; line-height: 1; border-radius: 4px; overflow: hidden; border: 1px solid var(--sl-color-gray-5); }
+.pill span { padding: .35rem .5rem; }
+.pill .k { background: var(--sl-color-gray-6); color: var(--sl-color-gray-2); }
+.pill .v { background: var(--sl-color-accent); color: var(--sl-color-white); font-weight: 600; }
+:root[data-theme='light'] .pill .v { color: #fff; }
+.maintainer { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; align-items: start; }
+.shots figure { margin: 0; text-align: center; }
+.shots img { width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--sl-color-gray-5); box-shadow: 0 6px 24px rgb(0 0 0 / .12); }
+.shots figcaption { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); margin-top: .5rem; }
+.support td, .support th { white-space: nowrap; }
+.support td:first-child { white-space: normal; }
+/* Clearly Innovative call to action, in the agency's navy. */
+.ci-cta { margin-top: 1rem; }
+.ci-btn { display: inline-block; padding: .6rem 1.1rem; border-radius: 999px; background: #132d6e; color: #fff !important; text-decoration: none; font-weight: 600; }
+.ci-btn:hover { background: #1d3f94; }
+
+/* Typography: Inter for UI and prose, slightly tighter headings. */
+:root {
+  --sl-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.sl-markdown-content h2, .sl-markdown-content h3, .hero h1 { letter-spacing: -0.015em; }
+.hero h1 { font-weight: 750; }
+/* Hero: keep the phone mockup a sensible size and pull the badge row up under it. */
+.hero { padding-bottom: 1rem; }
+/* Feature cards: softer, with a hover lift. */
+.card { border-radius: 14px; transition: transform .15s ease, box-shadow .15s ease; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgb(0 0 0 / .08); }
+@media (prefers-reduced-motion: reduce) { .card, .card:hover { transition: none; transform: none; } }
+/* Header logo size. */
+.site-title img { height: 1.75rem; width: auto; }
+.hero-phones { width: 100%; height: auto; }
+
+/* "The whole buying journey": three linked steps with a screenshot each. */
+.pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.25rem; }
+.pillar { display: flex; flex-direction: column; gap: .75rem; padding: 1rem; border: 1px solid var(--sl-color-gray-5); border-radius: 16px; text-decoration: none; color: inherit; background: var(--sl-color-bg-nav); transition: transform .15s ease, box-shadow .15s ease; }
+.pillar:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgb(0 0 0 / .10); }
+.pillar img { width: 100%; height: 18rem; object-fit: cover; object-position: top; border-radius: 12px; border: 1px solid var(--sl-color-gray-5); }
+.pillar h3 { margin: 0; font-size: var(--sl-text-lg); color: var(--sl-color-white); }
+.pillar p { margin: .35rem 0 0; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+@media (prefers-reduced-motion: reduce) { .pillar, .pillar:hover { transition: none; transform: none; } }
+
+/* Clearly Innovative band at the bottom of the landing page. */
+.ci-band { margin-top: 3rem; padding: 2rem; border-radius: 18px; background: linear-gradient(135deg, #132d6e, #1d3f94); color: #fff; }
+.ci-band p { color: #dbe4ff; max-width: 46rem; margin: .5rem 0 0; }
+.ci-band a { color: #fff; }
+.ci-band .ci-kicker { font-size: var(--sl-text-sm); margin: 0; color: #b9c8f5; }
+.ci-band .ci-name { font-size: 1.9rem; font-weight: 750; color: #fff; margin: 0; letter-spacing: -0.01em; }
+.ci-band .ci-btn { margin-top: 1.25rem; background: #fff; color: #132d6e !important; }
+.ci-band .ci-btn:hover { background: #e6ecff; }

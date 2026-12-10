@@ -1,0 +1,35 @@
+---
+// Trust row for the landing page. The static pills come from package.json (via scripts/gen.py),
+// so they are always true for the docs being built. Set PUBLIC_LIVE_BADGES=1 at build time
+// (the deploy workflow does) to add live npm-download and CI badges from shields.io.
+import meta from '../data/meta.json';
+const npm = 'https://www.npmjs.com/package/capacitor-shopify-checkout-kit';
+const repo = meta.repository;
+const live = import.meta.env.PUBLIC_LIVE_BADGES === '1';
+const ciRepo = import.meta.env.PUBLIC_CI_REPO ?? repo.replace('https://github.com/', '');
+const pills = [
+  { k: 'npm', v: `v${meta.version}`, href: npm },
+  { k: 'license', v: meta.license, href: `${repo}/blob/main/LICENSE` },
+  { k: 'Capacitor', v: '8 | 9', href: 'getting-started/installation/' },
+  { k: 'iOS', v: '16+', href: 'getting-started/installation/#ios' },
+  { k: 'Android', v: 'API 26+', href: 'getting-started/installation/#android' },
+  { k: 'Checkout Kit', v: 'v4', href: 'https://shopify.dev/docs/storefronts/mobile/checkout-kit' },
+  { k: 'Built by', v: 'Clearly Innovative', href: 'https://www.clearlyinnovative.com' },
+];
+---
+<div class="badges">
+  {pills.map((p) => (
+    <a class="pill" href={p.href}><span class="k">{p.k}</span><span class="v">{p.v}</span></a>
+  ))}
+  {live && (
+    <>
+      <a href={npm}><img alt="npm downloads per month" src="https://img.shields.io/npm/dm/capacitor-shopify-checkout-kit" height="20" /></a>
+      <a href={`https://github.com/${ciRepo}/actions/workflows/ci.yml`}><img alt="CI status" src={`https://img.shields.io/github/actions/workflow/status/${ciRepo}/ci.yml?branch=main&label=CI`} height="20" /></a>
+    </>
+  )}
+</div>
+<p class="maintainer">
+  Maintained by <a href="https://github.com/aaronksaunders">{meta.author}</a>{' '}at{' '}
+  <a href="https://www.clearlyinnovative.com">Clearly Innovative</a>. Latest release {meta.released}.{' '}
+  <a href={`${repo}/issues`}>Report an issue</a>.
+</p>

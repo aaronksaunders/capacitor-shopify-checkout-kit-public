@@ -1,0 +1,135 @@
+---
+title: Native Shopify Checkout, Sign-In and Order Tracking for Capacitor
+description: Open-source Capacitor plugin that wraps Shopify Checkout Kit v4. Native checkout, Shopify customer sign-in, order history and where-is-my-order tracking on iOS and Android.
+template: splash
+hero:
+  image:
+    html: '<img class="hero-phones" src="hero-phones.png" width="836" height="603" alt="A signed-in customer in the iOS sample app, and Shopify checkout opening with their email and address already filled in" />'
+  tagline: Customers sign in once with their Shopify account, check out in a native sheet with everything prefilled, and see their orders and tracking without leaving your app. One TypeScript API on Shopify Checkout Kit v4 for iOS and Android.
+  actions:
+    - text: Get Started
+      link: getting-started/quick-start/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components';
+import Badges from '../../components/Badges.astro';
+import meta from '../../data/meta.json';
+import { Content as LatestRelease } from '../../data/latest-release.md';
+
+<Badges />
+
+## The Whole Buying Journey, Native
+
+<div class="pillars">
+  <a class="pillar" href="guides/customer-sign-in/">
+    <img src="screens/ios-signed-in.webp" alt="iOS sample app showing a customer signed in with their Shopify account" width="540" height="1174" loading="lazy" />
+    <div><h3>1. Sign In with Shopify</h3><p>Shopify customer accounts, fully native: sign-in, secure token storage, refresh and sign-out. Your JavaScript never sees a token.</p></div>
+  </a>
+  <a class="pillar" href="getting-started/present-checkout/">
+    <img src="screens/ios-checkout-signed-in.webp" alt="Shopify checkout on iOS opening with the signed-in customer's email, address and shipping filled in" width="540" height="1174" loading="lazy" />
+    <div><h3>2. Check Out Prefilled</h3><p>Shopify's real checkout in a native sheet, opened with email, address and shipping already filled in. Preloaded, themed, with typed events for every step.</p></div>
+  </a>
+  <a class="pillar" href="guides/order-history/">
+    <img src="screens/android-order-confirmed.webp" alt="Order confirmation in the Android sample app" width="540" height="1170" loading="lazy" />
+    <div><h3>3. Orders and Tracking</h3><p>Order history, order detail and "where is my order" with carrier and tracking links in one call. The question support teams answer most, answered in your app.</p></div>
+  </a>
+</div>
+
+## Install
+
+```bash
+npm install capacitor-shopify-checkout-kit
+npx cap sync
+```
+
+```ts
+import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
+
+// Add listeners after the page has loaded (see Known limitations).
+window.addEventListener('load', async () => {
+  await ShopifyCheckoutKit.addListener('checkoutComplete', (e) => showThankYou(e));
+});
+
+await ShopifyCheckoutKit.preload({ url: cart.checkoutUrl });   // on the cart screen
+await ShopifyCheckoutKit.present({ url: cart.checkoutUrl });   // when they tap Checkout
+```
+
+## Everything in the Box
+
+<CardGrid>
+  <Card title="Customer Sign-In" icon="seti:lock">
+    Shopify customer account sign-in runs fully native: tokens, storage, refresh and sign-out. Checkout opens with email, address and shipping filled in. Your JavaScript never sees a token. [How it works](guides/customer-sign-in/).
+  </Card>
+  <Card title="Order History and Tracking" icon="list-format">
+    List, search and page a customer's orders, open one in full, and answer "where is my order" with carrier and tracking links in one call. Tested on physical iOS and Android devices. [Order history](guides/order-history/).
+  </Card>
+  <Card title="Native Checkout Sheet" icon="laptop">
+    Shopify's own checkout in a native sheet over your app, with typed events for start, update, complete, fail, dismiss and link clicks. Preload it so it opens instantly, and theme it to match your app.
+  </Card>
+  <Card title="Capacitor 8 and 9" icon="puzzle">
+    Swift Package Manager or CocoaPods on iOS 16+, Android API 26+. Works with React, Vue, Angular, Ionic or plain TypeScript.
+  </Card>
+  <Card title="Coming Soon: Apple Pay and Google Pay" icon="approve-check">
+    Wallet support is on the roadmap: Apple Pay on iOS and Google Pay on Android. [Follow the progress](guides/wallets/).
+  </Card>
+  <Card title="Coming Soon: AI Shopping Assistant" icon="rocket">
+    A companion module for an in-app assistant that searches the store's real catalog, answers policy questions, and hands off to native checkout and order tracking for signed-in customers.
+  </Card>
+</CardGrid>
+
+## See It on a Device
+
+Real screenshots from the plugin's sample app, running against a Shopify test store with a test customer. The checkout itself is Shopify's own, shown natively over the app.
+
+<div class="shots">
+  <figure><img src="screens/ios-cart.webp" alt="Cart screen in the iOS sample app, with a Check out button" width="540" height="1174" loading="lazy" /><figcaption>iOS sample app cart</figcaption></figure>
+  <figure><img src="screens/ios-checkout.webp" alt="Shopify checkout in a native sheet on iOS, as a guest" width="540" height="1174" loading="lazy" /><figcaption>iOS checkout, guest</figcaption></figure>
+  <figure><img src="screens/android-checkout-signed-in.webp" alt="Shopify checkout on Android with the signed-in customer's details filled in" width="540" height="1170" loading="lazy" /><figcaption>Android checkout, signed in</figcaption></figure>
+  <figure><img src="screens/android-order-confirmed.webp" alt="Order confirmation in the Android sample app after checkoutComplete" width="540" height="1170" loading="lazy" /><figcaption>Android: order confirmed</figcaption></figure>
+</div>
+
+## Why Not Just Open `checkoutUrl` in the WebView?
+
+<div class="compare">
+
+|  | Open `checkoutUrl` in your WebView | This plugin |
+| --- | --- | --- |
+| Where checkout runs | Inside your app's WebView, replacing your app | Native sheet over your app; your app stays put |
+| Knowing the order completed | Scrape URLs or poll | `checkoutComplete` event with the order |
+| Signed-in customer details | Buyer types them again | Prefilled from their Shopify customer account |
+| Speed | Loads when tapped | Preloaded on the cart screen |
+| Order history in your app | Build it yourself | `getCustomerOrders`, `getOrderTracking` |
+
+</div>
+
+## Start Here
+
+<CardGrid>
+  <LinkCard title="Quick Start" description="Cart to checkout on screen in five steps." href="getting-started/quick-start/" />
+  <LinkCard title="Complete Example" description="One file you can copy into a new app." href="getting-started/complete-example/" />
+  <LinkCard title="Native Project Setup" description="Copy-ready Podfile, Info.plist, variables.gradle and AndroidManifest snippets." href="getting-started/native-setup/" />
+  <LinkCard title="Platform Support" description="Every method on iOS, Android and web, in one table." href="reference/platform-support/" />
+  <LinkCard title="Error Codes" description="Every code the plugin can reject or fail with, and what to do." href="reference/error-codes/" />
+  <LinkCard title="API Reference" description="Every method, event and type." href="reference/api/" />
+  <LinkCard title="Migrating from React Native" description="Coming from Checkout Sheet Kit v3 or its React Native package." href="reference/migrating/" />
+</CardGrid>
+
+## What's New in {meta.version}
+
+<LatestRelease />
+
+[Full changelog](reference/changelog/)
+
+<div class="ci-band not-content">
+  <p class="ci-kicker">Built and maintained by</p>
+  <p class="ci-name">Clearly Innovative</p>
+  <p>A Washington, DC software consultancy building iOS, Android and web apps since 2009. We build <a href="https://www.clearlyinnovative.com/shopify-hydrogen-development">headless Shopify Hydrogen storefronts</a> and the native apps that go with them, with checkout staying on Shopify.</p>
+  <a class="ci-btn" href="https://www.clearlyinnovative.com/contact">Talk to Clearly Innovative</a>
+</div>
+
+<p class="disclaimer">MIT licensed. This is an unofficial community plugin. It is not affiliated with, endorsed by or supported by Shopify. Shopify and Checkout Kit are trademarks of Shopify Inc.</p>

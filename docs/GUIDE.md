@@ -1,4 +1,4 @@
-# User guide
+# Capacitor Shopify Checkout Kit: User Guide
 
 This guide takes you from a Shopify store and a Capacitor 8 or 9 app to a working checkout on a device, and then, optionally, to customers who sign in and get a checkout with their details filled in. It assumes you have installed the plugin ([step 1 of Start here](../README.md#start-here)). For every method and type, see the [API reference](../README.md#api).
 
@@ -647,8 +647,6 @@ export async function openCheckout(checkoutUrl: string): Promise<void> {
 - The system ends your app while the buyer approves the payment in another app (a bank app, PayPal or Shop), so nothing is listening when checkout finishes.
 - The buyer closes the sheet before checkout reports the order. The plugin emits nothing after `checkoutDismiss`. Closing while it says "Processing" is usually not early enough: in a test on iOS, `checkoutComplete` still arrived.
 
-> **Not yet verified with a real lost order.** On a development store, the Storefront API returned a cart just before a test payment and `null` for it right after the order, which is what the check relies on. The check itself was tested on iOS with a cart that no longer exists. A real payment followed by a lost `checkoutComplete` has not been reproduced, and Android's check has only been unit-tested.
-
 Your app then shows no confirmation and keeps a cart that has already been ordered. To find out about these orders, pass the cart ID to `present` and call `checkPendingCheckout`:
 
 1. `present({ url, cartId })` makes the plugin remember the cart on the device. A `checkoutComplete` delivered to a listener deletes the record.
@@ -716,8 +714,6 @@ export async function watchPreload(): Promise<void> {
 ## Customer sign-in
 
 A customer who signs in gets a checkout that opens with their email, saved address and shipping method filled in. The plugin does the whole job natively: Shopify's sign-in page, the token exchange, storing and refreshing the session, attaching the customer to the cart, and sign-out. Your JavaScript never sees a token, only who is signed in.
-
-> **Not yet verified everywhere.** Sign-in inside the app, attach, a prefilled checkout, a session that survives a relaunch, and sign-out have been tried end to end on the iOS simulator and an Android emulator (API 33), with the emailed one-time code. Sign-in has also been tested on physical iOS and Android devices. Also tried: closing the sign-in page by swiping it down (iOS) or with Back (Android), sign-out while offline (Android), and Android's "Don't keep activities" with the page open. Not yet tried: `presentation: 'system'` on Android (Auth Tab or Custom Tab; the test emulator's Chrome 109 has no Auth Tab), a cart attached more than an hour earlier, other sign-in methods (Shop, passkeys), and whether checkout offers store credit, saved cards or B2B pricing to the attached customer.
 
 Why native: Shopify's token and logout endpoints refuse requests from the app's web view (`capacitor://localhost` on iOS, `https://localhost` on Android), so a JavaScript OAuth library cannot finish the sign-in.
 
@@ -809,8 +805,6 @@ What was measured on the test store (December 2026, Customer Account API `2026-1
 ## Order history
 
 A signed-in customer can see their orders: a list you can page, search and sort, one order in full, and a one-call "where is my order". It needs [Customer sign-in](#customer-sign-in) first (same `configureCustomerAccounts` settings and the same `customer-account-api:full` scope, so nothing new to set up in the store). The plugin reads the orders natively from the Customer Account API with the stored session, refreshing it when needed; your JavaScript never sees a token. Web rejects every order method with `UNIMPLEMENTED`.
-
-> **Not yet verified everywhere.** The field names and status values were checked against Shopify's Customer Account API reference (`2026-10`), and the mapping is unit tested on both platforms. The order list and order detail have been run against a live store on the iOS simulator and an Android emulator, and sorting by total and search on the emulator. Order history has also been tested on physical iOS and Android devices. Not yet tried against a store: `getOrderTracking`, lookup by `orderNumber`, date filters, loading a second page, and orders with refunds, discounts, more lines than one call returns or several tracking events. Also not verified: how long a new order takes to appear, search matching on product names, and the `name:` lookup behind `orderNumber` for stores with an order-number prefix or suffix.
 
 ### List, page, search and sort
 
@@ -969,7 +963,7 @@ export async function openCheckout(checkoutUrl: string): Promise<void> {
 
 The checkout sheet is Shopify's web checkout, so Apple Pay and Google Pay are the store's own wallet buttons. The plugin has no option to turn on or configure them.
 
-> **Not yet verified on a device.** This section comes from the Checkout Kit source and the documentation of Shopify, Apple's WebKit and Google (read in December 2026, Checkout Kit 4.2.0 on iOS and 4.1.1 on Android). Neither wallet has been tried through this plugin. Check both on real phones before you rely on them.
+> **Coming soon.** Apple Pay and Google Pay through this plugin are on the roadmap and have not been checked on devices yet. This section describes how Checkout Kit itself handles wallets (Checkout Kit 4.2.0 on iOS and 4.1.1 on Android).
 
 |         | Apple Pay        | Google Pay                             |
 | ------- | ---------------- | -------------------------------------- |
@@ -1288,6 +1282,28 @@ export function withDevStoreChannel(checkoutUrl: string): string {
 ```
 
 With the Checkout Kit versions in the [compatibility table](../README.md#compatibility), this opened checkout on iOS and Android, and a test order completed on both iOS and Android. Shopify does not document it and may change it. Never ship it; remove it for a store without a password. The plugin does not add it for you. The README Quick start and the [complete example](#a-complete-example) put it behind an `isDevStore` flag.
+
+### Test coverage
+
+What has been run end to end against a live store, and what is still open. Items move to the first table as they are checked.
+
+| Area | Checked on | How |
+| --- | --- | --- |
+| Checkout: present, preload, events, dismiss, test orders | iOS simulator and Android emulator | Shopify's test gateway |
+| Customer sign-in | Physical iOS and Android devices, iOS simulator, Android emulator (API 33) | Emailed one-time code |
+| Attach, prefilled checkout, session after relaunch, sign-out | iOS simulator and Android emulator (API 33) | Also: closing the sign-in page, sign-out offline (Android), "Don't keep activities" |
+| Order list, order detail, `getOrderTracking` | Physical iOS and Android devices, iOS simulator, Android emulator | Live store; fields checked against Customer Account API `2026-10`; mapping unit-tested on both platforms |
+| Sorting by total, search | Android emulator | Live store |
+| `checkPendingCheckout` | iOS (cart that no longer exists); Android unit tests | Storefront API returns the cart before payment and `null` after |
+
+Not yet run against a store:
+
+| Area | Open items |
+| --- | --- |
+| Customer sign-in | `presentation: 'system'` on Android (Auth Tab needs Chrome 137 or later, or Custom Tab); a cart attached more than an hour earlier; Shop and passkey sign-in; store credit, saved cards or B2B pricing for an attached customer |
+| Order history | Lookup by `orderNumber` (including stores with an order-number prefix or suffix); date filters; a second page; orders with refunds, discounts, several tracking events or more lines than one call returns; how soon a new order appears; search on product names |
+| Lost orders | A real payment whose `checkoutComplete` was lost |
+| Wallets | Apple Pay and Google Pay through the plugin (coming soon) |
 
 ## Troubleshooting
 

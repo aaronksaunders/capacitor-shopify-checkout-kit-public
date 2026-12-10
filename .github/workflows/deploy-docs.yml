@@ -34,6 +34,7 @@ jobs:
       - uses: withastro/action@v3
         with:
           path: ./site
+          node-version: 24
 
   deploy:
     if: github.repository == 'aaronksaunders/capacitor-shopify-checkout-kit-public'

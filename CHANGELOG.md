@@ -3,6 +3,21 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.1.2 (2026-12-09)
+
+### Fixed
+
+- `import` of the package, `/events` or `/analytics` in plain Node (no bundler) failed with `Cannot find module '.../dist/esm/definitions'`. The compiled files now import each other with `.js` extensions.
+- README: the steps that create an app now build it before Capacitor needs `dist/`, and show a non-interactive `npx cap init` command.
+- Guide: the complete example shows errors on the page, and the `firstVariantId`, `createCart` and `withDevStoreChannel` snippets no longer fail type-checking as unused in a new Vite app.
+
+### Documented
+
+- On iOS, a URL that leads to a successfully loaded page other than checkout does not fire `checkoutFail`, and its preload stays `loading`. This is how Checkout Kit behaves; the plugin is unchanged.
+- Order history has been run against a live store on a simulator and an emulator; the docs list what is still untested.
+- The iOS warning about `attachCustomerToCart` during sign-out is narrowed to the cases that still need a second `signOutCustomer({ cartId })`.
+- The sample store domain in the docs is now `{your-store}.myshopify.com`, because the old one is a real address.
+
 ## 0.1.1 (2026-12-09)
 
 ### Fixed
@@ -99,13 +114,16 @@ First release: a Capacitor 9 plugin for Shopify Checkout Kit v4.
   sign-in inside the app and the emailed one-time code. Not yet verified: `presentation: 'system'`
   on Android (Auth Tab or Custom Tab), real devices, a cart attached more than an hour earlier, and
   other sign-in methods such as Shop or passkeys.
+- Order history has been run against a live store on the iOS simulator and an Android emulator, but
+  not on physical devices, and not every call or field: see "Order history" in `docs/GUIDE.md`.
 - Attaching the customer prefills checkout. Whether checkout also offers what depends on being
   signed in, such as store credit, saved cards or B2B pricing, is not verified.
 - Lost-order detection has not caught a real lost order yet, and `ordered` means "probably placed",
   since an expired cart also disappears. A test order confirmed that the Storefront API returns the
   cart before payment and `null` after. Closing a real checkout while it said "Processing" still
   delivered `checkoutComplete`, so that case never reached it.
-- iOS: an `attachCustomerToCart` still in flight when `signOutCustomer({ cartId })` runs can leave
-  the customer on that cart. Wait for the attach to settle before signing out.
+- iOS: if an `attachCustomerToCart` that was still in flight during `signOutCustomer({ cartId })`
+  rejects `REQUEST_FAILED`, call `signOutCustomer({ cartId })` again: Shopify may have attached the
+  customer anyway. An attach that succeeds late removes the customer itself.
 - `presentation: 'system'` on Android is untested: Auth Tab needs a browser such as Chrome 137 or
   later, and whether a result still arrives after Android recreates the activity is unknown.

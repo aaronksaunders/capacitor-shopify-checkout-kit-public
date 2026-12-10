@@ -10,7 +10,7 @@
  * - Pure and platform independent (web, iOS and Android behave the same); the only state is the
  *   purchase de-duplication set.
  */
-import type { Checkout, CheckoutEvent, Total } from './definitions';
+import type { Checkout, CheckoutEvent, Total } from './definitions.js';
 
 /** An item in an `AnalyticsEvent`, in GA4 `items` naming with prices in major units. */
 export interface AnalyticsItem {

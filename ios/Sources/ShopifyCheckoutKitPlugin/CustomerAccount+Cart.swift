@@ -6,8 +6,8 @@ import Foundation
 extension CustomerAccount {
     /// Sets the cart's buyer to the signed-in customer and returns `checkoutUrl` and `customerId`. When the customer
     /// signed out (or another customer signed in) while the cart request was running, the customer is removed from
-    /// the cart again and this fails `NOT_SIGNED_IN`, so a sign-out never leaves them on the cart. The customer
-    /// is on it only for the moment between the two requests.
+    /// the cart again (best effort) and this fails `NOT_SIGNED_IN`. The customer is on it for the moment between
+    /// the two requests. See the type comment of `CustomerAccount` for the cases this does not cover.
     func attach(cartId: String) async throws -> [String: Any] {
         let token = try await validAccessToken()
         // Read with no await since `validAccessToken` returned, so it is the customer that token belongs to.

@@ -1,4 +1,4 @@
-import type { CustomerOrderPage, CustomerOrdersOptions, ShopifyCheckoutKitPlugin } from './definitions';
+import type { CustomerOrderPage, CustomerOrdersOptions, ShopifyCheckoutKitPlugin } from './definitions.js';
 
 /**
  * Walks every page of the signed-in customer's orders, so a list screen does not handle cursors.

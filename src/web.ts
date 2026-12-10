@@ -23,7 +23,7 @@ import type {
   ShopifyCheckoutKitPlugin,
   SignInCustomerOptions,
   SignOutCustomerOptions,
-} from './definitions';
+} from './definitions.js';
 
 /** Builds an `Error` carrying `code: 'INVALID_URL'`, the code the native implementations reject with. */
 function invalidUrl(message: string): Error {

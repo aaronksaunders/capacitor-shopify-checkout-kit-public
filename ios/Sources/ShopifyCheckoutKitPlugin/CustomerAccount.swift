@@ -12,10 +12,11 @@ import Foundation
 /// requests; when it has changed by the time the network answers (or fails), they store nothing, never expire the
 /// session or call `onExpired`, and fail `NOT_SIGNED_IN`. So a sign-out always wins over a sign-in or refresh in
 /// flight, and an old refresh never overwrites a session saved meanwhile (that refresh also fails `NOT_SIGNED_IN`).
-/// `attach` checks, after its cart request, that the same customer is still signed in; if not (a sign-out ran
-/// meanwhile) it removes the customer from the cart again and fails `NOT_SIGNED_IN`. The cart request itself cannot
-/// be cancelled, so the customer is on the cart for a moment. Android's synchronized `CustomerAccount` runs the two
-/// one after the other.
+/// `attach` checks, after its cart request succeeds, that the same customer is still signed in; if not (a sign-out
+/// ran meanwhile) it removes the customer from the cart again and fails `NOT_SIGNED_IN`. The cart request itself
+/// cannot be cancelled, so the customer is on the cart for a moment. When the cart request fails, `attach` throws
+/// that error without removing anything, although Shopify may have applied the change. Android's synchronized
+/// `CustomerAccount` runs the two one after the other.
 ///
 /// Refresh: an access token expiring within `refreshMargin` is refreshed before use; concurrent callers share one
 /// refresh. Only an HTTP 400 or 401 reply (whatever the error body) means Shopify refused the refresh token: the
@@ -24,8 +25,9 @@ import Foundation
 ///
 /// Retirement: `retire()` ends an account for good (used when `configureCustomerAccounts` replaces it with one for
 /// different settings). A retired account never saves, clears or deletes the stored session and never calls
-/// `onExpired`, and everything in flight on it fails `NOT_SIGNED_IN`, so it cannot undo a sign-out made through its
-/// replacement or write back a session the replacement does not know about.
+/// `onExpired`, and a sign-in or refresh in flight on it fails `NOT_SIGNED_IN`, so it cannot undo a sign-out made
+/// through its replacement or write back a session the replacement does not know about. An `attach` already waiting
+/// on its cart request is not stopped: its session check cannot see a sign-out made through the replacement.
 ///
 /// Storage: when `store.save` reports a failure, the session is kept in memory, so the sign-in or refresh still
 /// succeeds but does not survive an app restart; the failure is logged through `log` without any values.
@@ -291,7 +293,7 @@ actor CustomerAccount {
 
     /// Ends this account for good; see "Retirement" in the type comment. Synchronous (callable from any thread
     /// without `await`) and effective at once: from the moment it returns, no save, clear, delete or `onExpired`
-    /// happens on this account, and every request in flight fails `NOT_SIGNED_IN` when it returns.
+    /// happens on this account, and a sign-in or refresh in flight fails `NOT_SIGNED_IN` when its request returns.
     nonisolated func retire() {
         retiredFlag.set()
     }

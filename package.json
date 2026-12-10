@@ -1,6 +1,6 @@
 {
   "name": "capacitor-shopify-checkout-kit",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Capacitor plugin for Shopify Checkout Kit v4: present Shopify checkout natively on iOS and Android",
   "main": "dist/plugin.cjs.js",
   "module": "dist/esm/index.js",

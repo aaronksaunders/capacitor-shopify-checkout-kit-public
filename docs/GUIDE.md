@@ -32,7 +32,7 @@ The scope names come from Shopify's access-scope reference. The Headless channel
 
 Without these permissions, the Storefront API answers with an error in the GraphQL `errors` array, or the product query returns an empty list. We have not confirmed Shopify's exact error text.
 
-Your store domain is the `*.myshopify.com` domain, for example `your-store.myshopify.com`. You find it in Shopify admin under Settings → Domains.
+Your store domain is the `*.myshopify.com` domain, written below as `{your-store}.myshopify.com`. You find it in Shopify admin under Settings → Domains.
 
 > **Warning: keep secrets out of the app.**
 >
@@ -46,7 +46,7 @@ A cart line needs a product variant ID, a GID such as `gid://shopify/ProductVari
 
 ```ts
 /** Returns the ID of the first variant of the first product that is for sale. */
-async function firstVariantId(storeDomain: string, storefrontAccessToken: string): Promise<string> {
+export async function firstVariantId(storeDomain: string, storefrontAccessToken: string): Promise<string> {
   const response = await fetch(`https://${storeDomain}/api/2026-10/graphql.json`, {
     method: 'POST',
     headers: {
@@ -91,7 +91,7 @@ interface Cart {
 }
 
 /** Creates a cart with one line of `variantId`. */
-async function createCart(storeDomain: string, storefrontAccessToken: string, variantId: string): Promise<Cart> {
+export async function createCart(storeDomain: string, storefrontAccessToken: string, variantId: string): Promise<Cart> {
   const response = await fetch(`https://${storeDomain}/api/2026-10/graphql.json`, {
     method: 'POST',
     headers: {
@@ -451,13 +451,18 @@ Native Checkout Kit logs appear in Xcode's console and in Logcat.
 
 ## A complete example
 
-This is a complete `src/main.ts` for a plain Vite + Capacitor app. It loads the first product, creates a cart and presents it when you tap a button. Copy it, set the constants at the top, and add `<button id="checkout">Checkout</button>` to your `index.html`.
+This is a complete `src/main.ts` for a plain Vite + Capacitor app. It loads the first product, creates a cart and presents it when you tap a button. If that fails, it shows the error on the page. Copy it, set the constants at the top, and add these two lines inside `<body>` in your `index.html`:
+
+```html
+<button id="checkout">Checkout</button>
+<p id="status"></p>
+```
 
 ```ts
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
 
 // Your store and its PUBLIC Storefront API token (see "Before you start").
-const storeDomain = 'your-store.myshopify.com';
+const storeDomain = '{your-store}.myshopify.com';
 const storefrontAccessToken = 'your-public-storefront-token';
 const apiUrl = `https://${storeDomain}/api/2026-10/graphql.json`;
 
@@ -512,6 +517,15 @@ async function createCheckoutUrl(): Promise<string> {
   return presentableUrl(created.cartCreate.cart.checkoutUrl);
 }
 
+/**
+ * Shows `message` in the page's `#status` element. Raw error text helps while you set up; in a real
+ * app, show your own wording.
+ */
+function showStatus(message: string): void {
+  const status = document.getElementById('status');
+  if (status) status.textContent = message;
+}
+
 let completed = false;
 
 /** Configures the plugin and adds the listeners. Runs once, after the page has loaded. */
@@ -521,21 +535,28 @@ async function init(): Promise<void> {
   await ShopifyCheckoutKit.addListener('checkoutComplete', ({ checkout }) => {
     completed = true;
     console.log('Order created', checkout.order?.id);
+    showStatus('Order created.');
   });
   await ShopifyCheckoutKit.addListener('checkoutFail', ({ error }) => {
     console.warn('Checkout failed', error.code, error.message);
+    showStatus(`Checkout failed (${error.code}): ${error.message}`);
   });
   await ShopifyCheckoutKit.addListener('checkoutDismiss', () => {
+    // Logged only, so it does not replace a message on the page.
     console.log(completed ? 'Closed after the order' : 'Closed without an order');
   });
 
   document.getElementById('checkout')?.addEventListener('click', async () => {
+    showStatus('');
     try {
       const checkoutUrl = await createCheckoutUrl(); // a new cart for every checkout
       completed = false; // reset per-checkout state where you call present
       await ShopifyCheckoutKit.present({ url: checkoutUrl });
     } catch (error) {
-      console.error('Could not open checkout', error);
+      // Log the message itself: the iOS log prints an Error object as `{}`.
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Could not open checkout:', message);
+      showStatus(`Could not open checkout: ${message}`);
     }
   });
 }
@@ -642,7 +663,7 @@ import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
 /** Call once at start-up. */
 export async function setUpOrderFollowUp(): Promise<void> {
   await ShopifyCheckoutKit.configureStorefront({
-    storeDomain: 'your-store.myshopify.com',
+    storeDomain: '{your-store}.myshopify.com',
     storefrontAccessToken: 'your-public-storefront-token',
   });
 }
@@ -741,7 +762,7 @@ export async function setUpAccounts(): Promise<CustomerSession> {
   return ShopifyCheckoutKit.configureCustomerAccounts({
     shopId: '12345678901',
     clientId: 'your-customer-account-api-client-id',
-    storeDomain: 'your-store.myshopify.com',
+    storeDomain: '{your-store}.myshopify.com',
     storefrontAccessToken: 'your-public-storefront-token',
   });
 }
@@ -770,7 +791,7 @@ What to know:
 - **Attach right before `present`** and present the URL it returns. `attachCustomerToCart` sends the session's access token to the Storefront API as the cart's `buyerIdentity.customerAccessToken` (`cartBuyerIdentityUpdate`) and resolves with the cart's fresh `checkoutUrl`. The customer belongs to the cart, not to the URL, and every cart read returns a different URL, so do not cache it. Attaching refreshes the session first when it expires within five minutes (access tokens last an hour; refresh tokens rotate on every refresh).
 - **Prefill the sign-in page.** `signInCustomer({ loginHint, locale })` takes the customer's email, which Shopify puts in the email field, and a language tag such as `fr` or `fr-CA` for the page's language. Both are optional and only hints: Shopify can ignore them, and the customer can still change the email. A `loginHint` without an `@`, with whitespace anywhere in it, not a string, or longer than 254 characters, or a `locale` that is not a language tag, rejects `INVALID_OPTIONS` before any page opens; blank counts as absent. Use `loginHint` for "sign in again as ..." after `SESSION_EXPIRED` and when you already know the email from your own account system.
 - **Where the page appears.** By default (`presentation: 'embedded'`) the sign-in page opens in a web view inside the app, so the customer never leaves it; it shares no cookies with the browser, so a customer signed in to Shopify there signs in again, and some third-party sign-in providers refuse embedded web views. **`presentation: 'system'`** uses the system browser session instead: `ASWebAuthenticationSession` on iOS; on Android an Auth Tab when the browser supports one, otherwise a Custom Tab. A customer already signed in to Shopify in that browser goes straight through, but the app hands over to the browser while they do. On Android, Auth Tab needs a browser that supports it, such as Chrome 137 or later; the plugin's manifest already declares the Custom Tabs `<queries>` entry needed to find it.
-- **Sign-out with `cartId`** removes the customer from that cart and also removes the cart's delivery addresses, because attaching copies the customer's saved address onto the cart and removing the customer leaves it there. It then ends the session at Shopify (so the next system sign-in asks for an email again), deletes the stored session, removes the in-app sign-in page's cookies (so the next in-app sign-in asks for an email even if the logout request failed offline) and clears the preloaded checkout, which may have been loaded with the customer's details. Carts you do not pass keep the customer. A sign-in or refresh still in flight cannot bring the session back. On iOS, wait for `attachCustomerToCart` to settle before signing out: an attach still in flight can otherwise leave the customer on the cart.
+- **Sign-out with `cartId`** removes the customer from that cart and also removes the cart's delivery addresses, because attaching copies the customer's saved address onto the cart and removing the customer leaves it there. It then ends the session at Shopify (so the next system sign-in asks for an email again), deletes the stored session, removes the in-app sign-in page's cookies (so the next in-app sign-in asks for an email even if the logout request failed offline) and clears the preloaded checkout, which may have been loaded with the customer's details. Carts you do not pass keep the customer. A sign-in or refresh still in flight cannot bring the session back. An `attachCustomerToCart` still in flight is handled too: Android runs it before the sign-out, and on iOS an attach that succeeds late removes the customer again and rejects `NOT_SIGNED_IN`. If it rejects `REQUEST_FAILED` instead, call `signOutCustomer({ cartId })` again, because Shopify may have attached the customer anyway.
 - **`customerSessionChange`** fires with `signedIn`, `signedOut` or `expired`. `expired` means Shopify refused the refresh token with HTTP 400 or 401 (for example after the customer signed out on another device); the session is deleted and `attachCustomerToCart` rejects `SESSION_EXPIRED`. Any other refresh failure (offline, 408, 429, 5xx) rejects `REQUEST_FAILED` and keeps the session, so try again later.
 - **If the device cannot store the session** (a Keychain or Keystore failure), sign-in still succeeds and the customer stays signed in until the app restarts; the plugin never crashes on a storage error. On Android an unexpected native error in any customer method rejects `REQUEST_FAILED` instead of crashing the app.
 - **Errors** reject with a `code`: `INVALID_OPTIONS`, `NOT_CONFIGURED`, `NOT_SIGNED_IN`, `SIGN_IN_CANCELLED`, `SIGN_IN_FAILED`, `SESSION_EXPIRED`, `REQUEST_FAILED`, `CART_UPDATE_FAILED`, `NO_VIEW_CONTROLLER` (iOS), `NO_ACTIVITY` (Android) or `UNIMPLEMENTED` (web); each method's entry in the [API reference](../README.md#configurecustomeraccounts) says which. If attaching fails, presenting the cart's own URL still gives a working guest checkout.
@@ -789,7 +810,7 @@ What was measured on the test store (December 2026, Customer Account API `2026-1
 
 A signed-in customer can see their orders: a list you can page, search and sort, one order in full, and a one-call "where is my order". It needs [Customer sign-in](#customer-sign-in) first (same `configureCustomerAccounts` settings and the same `customer-account-api:full` scope, so nothing new to set up in the store). The plugin reads the orders natively from the Customer Account API with the stored session, refreshing it when needed; your JavaScript never sees a token. Web rejects every order method with `UNIMPLEMENTED`.
 
-> **Not yet verified everywhere.** The field names and status values were checked against Shopify's Customer Account API reference (`2026-10`), and the mapping is unit tested on both platforms. Not yet run against a real store on a device, so the GraphQL text itself is unproven. Also not verified: how long a new order takes to appear, search matching on product names, and the `name:` lookup behind `orderNumber` for stores with an order-number prefix or suffix.
+> **Not yet verified everywhere.** The field names and status values were checked against Shopify's Customer Account API reference (`2026-10`), and the mapping is unit tested on both platforms. The order list and order detail have been run against a live store on the iOS simulator and an Android emulator, and sorting by total and search on the emulator. Not yet tried against a store: physical devices, `getOrderTracking`, lookup by `orderNumber`, date filters, loading a second page, and orders with refunds, discounts, more lines than one call returns or several tracking events. Also not verified: how long a new order takes to appear, search matching on product names, and the `name:` lookup behind `orderNumber` for stores with an order-number prefix or suffix.
 
 ### List, page, search and sort
 
@@ -1259,7 +1280,7 @@ For **testing only**, append `channel=headless-storefronts` to the checkout URL:
 
 ```ts
 /** Testing only: lets checkout open on a password-protected development store. */
-function withDevStoreChannel(checkoutUrl: string): string {
+export function withDevStoreChannel(checkoutUrl: string): string {
   const url = new URL(checkoutUrl);
   url.searchParams.set('channel', 'headless-storefronts');
   return url.toString();
@@ -1316,6 +1337,12 @@ export async function presentOrRecover(checkoutUrl: string): Promise<boolean> {
 ```
 
 Use this only from a button the buyer tapped while no checkout is on screen. Otherwise it closes a checkout that is still open.
+
+### The sheet shows a web page that is not checkout, and no `checkoutFail` arrives
+
+The URL led to an ordinary web page that loaded successfully, such as a password or "coming soon" page. On iOS, Checkout Kit does not report this as a failure: the page stays in the sheet, `preloadStateChange` stays at `loading`, and the only event is `checkoutDismiss` when the buyer closes it. Present the `checkoutUrl` that `cartCreate` returned for your own store.
+
+To test error handling, use a store address that does not exist: that fails on both platforms with `http_error` and status 404. An address that redirects to a password page behaves differently: iOS reports nothing, as above, and Android can fail with `checkoutFail` (`sdk_error`, `Checkout requires an HTTPS URL`) when one of the redirects points to `http://`.
 
 ### No `checkoutStart`
 

@@ -37,21 +37,28 @@ Tools: **Node 24 or later** (the Capacitor 9 CLI refuses to run on older version
 You need an existing Capacitor 9 app. To create one:
 
 ```bash
-npm create vite@latest my-app -- --template vanilla-ts
+npm create vite@latest my-app -- --template vanilla-ts --no-interactive
 cd my-app
+npm install
 npm install @capacitor/core @capacitor/ios @capacitor/android
 npm install --save-dev @capacitor/cli
-npx cap init
+npx cap init "My App" com.example.myapp --web-dir dist
+npm run build
 npx cap add ios
 npx cap add android
 ```
+
+In `npx cap init`, replace `My App` with your app's name and `com.example.myapp` with its app ID. Keep `--web-dir dist`: it is the folder Vite builds into. Capacitor copies that folder into the native apps, so run `npm run build` before `npx cap add` and before every `npx cap sync`; without it, Capacitor reports `Could not find the web assets directory: ./dist`.
 
 See Capacitor's [Getting Started](https://capacitorjs.com/docs/getting-started) for the details. Capacitor 9 needs Node 24 or later; with [nvm](https://github.com/nvm-sh/nvm), run `nvm install 24 && nvm use 24`. The first iOS build downloads Swift packages (or CocoaPods) and the first Android build downloads Gradle and its dependencies, so each can take several minutes.
 
 ### Install from npm
 
+In your app:
+
 ```bash
 npm install capacitor-shopify-checkout-kit
+npm run build   # your app's web build
 npx cap sync
 ```
 
@@ -69,14 +76,13 @@ npm run build
 # 2. In your app: install a copy of the plugin, then sync the native projects.
 cd ../your-app
 npm install --install-links ../capacitor-shopify-checkout-kit
+npm run build
 npx cap sync
 ```
 
 `--install-links` installs a copy instead of a symlink. With a symlink, `npx cap sync` rewrites the plugin's own `Package.swift` in your copy of this repository. Alternatively, run `npm pack` in the plugin folder and `npm install` the `.tgz` file it creates.
 
-Build your own app's web bundle (for example `npm run build` in your app) before `npx cap sync`, so there is something to copy.
-
-The installed copy does not follow the repository. To update the plugin, run `git pull`, `npm install` and `npm run build` in the plugin folder, then repeat `npm install --install-links ../capacitor-shopify-checkout-kit` and `npx cap sync` in your app.
+The installed copy does not follow the repository. To update the plugin, run `git pull`, `npm install` and `npm run build` in the plugin folder, then repeat step 2 in your app.
 
 ### iOS
 
@@ -165,7 +171,7 @@ You need a store domain, a **public** Storefront API token and a product variant
 ```ts
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
 
-const storeDomain = 'your-store.myshopify.com';
+const storeDomain = '{your-store}.myshopify.com';
 const storefrontAccessToken = 'your-public-storefront-token'; // never an Admin token
 
 /**
@@ -293,7 +299,8 @@ For analytics, `capacitor-shopify-checkout-kit/analytics` provides `toAnalyticsE
 - Only absolute `https://` URLs are accepted (surrounding whitespace is ignored). Anything else, including `http://`, rejects with `INVALID_URL`.
 - Password-protected storefronts are not supported: checkout fails with `storefront_password_required`. Development stores always have a password; for a testing-only workaround with `channel=headless-storefronts`, see [Password-protected development stores](docs/GUIDE.md#password-protected-development-stores).
 - **Customer sign-in** has been tried end to end on the iOS simulator and an Android emulator, with sign-in inside the app and the emailed one-time code. Not yet verified: `presentation: 'system'` on Android (Auth Tab, which needs a browser such as Chrome 137 or later, or Custom Tab), real devices, a cart attached more than an hour earlier, and other sign-in methods such as Shop or passkeys. See [Customer sign-in](docs/GUIDE.md#customer-sign-in).
-- iOS: an `attachCustomerToCart` still in flight when `signOutCustomer({ cartId })` runs can leave the customer on that cart. Wait for the attach to settle before signing out. Android is not affected.
+- iOS: if an `attachCustomerToCart` that was still in flight during `signOutCustomer({ cartId })` rejects `REQUEST_FAILED`, call `signOutCustomer({ cartId })` again: Shopify may have attached the customer anyway. An attach that succeeds late removes the customer itself.
+- **Order history** has been run against a live store on the iOS simulator and an Android emulator, but not on physical devices, and not every call or field. See what is untested under [Order history](docs/GUIDE.md#order-history).
 - Attaching a signed-in customer prefills checkout (email, address, shipping method). Whether checkout also offers what depends on being signed in, such as store credit, saved cards or B2B pricing, is not verified; there are open reports of store credit missing in app checkout.
 - Payment methods that hand off to another app (bank apps, buy now pay later) need a way back into your app: Universal Links on iOS and App Links on Android, on your own domain. The plugin does not set these up and the guide does not cover them yet; see Shopify's [offsite payments](https://shopify.dev/docs/storefronts/mobile/checkout-kit/offsite-payments) page.
 - Lost-order detection (`checkPendingCheckout`) has not caught a real lost order yet, and `ordered` means "probably placed", since an expired cart also disappears. A test order on a development store confirmed that the Storefront API returns the cart before payment and `null` after; the check itself was tested on iOS with a cart that no longer exists, and on Android only in unit tests. In a real checkout closed while it said "Processing", `checkoutComplete` still arrived, so the check was not needed. See [Orders whose `checkoutComplete` was lost](docs/GUIDE.md#orders-whose-checkoutcomplete-was-lost).
@@ -697,7 +704,8 @@ fires `customerSessionChange` with reason `signedOut` if a session existed. Requ
 are best effort: the local session is deleted even when they fail. A sign-in or refresh still in flight cannot bring the session back. Data
 reads (`getCustomerOrders`, `getCustomerOrder`, `getOrderTracking`, `getCustomerProfile` and the two address
 calls) still in flight are not cancelled and can resolve with the previous customer's data after this call:
-drop them in the app (the sample apps compare a counter taken before the call) before showing or logging them.
+drop them in the app before showing or logging them, for example by counting sign-outs and ignoring an answer when
+the count changed during the call.
 
 It also removes the sign-in page's cookies, so the next in-app sign-in asks for an email even
 when the logout request failed (for example offline). On Android it expires the shop's
@@ -709,10 +717,13 @@ clear. On Android the system browser's own cookies are out of the plugin's reach
 no private Custom Tab): there, ending the session at Shopify is what signs the customer out,
 and a shared device should use `embedded`.
 
-An `attachCustomerToCart` still in flight when `signOutCustomer({ cartId })` runs cannot leave
-the customer on the cart: on iOS it notices the sign-out when its cart request returns, removes
-the customer again and rejects `NOT_SIGNED_IN` (the customer is on the cart for a moment in
-between); Android runs the two one after the other.
+An `attachCustomerToCart` still in flight when `signOutCustomer({ cartId })` runs is handled:
+Android runs the two one after the other, and on iOS an attach whose cart request succeeds after
+the sign-out removes the customer again (best effort) and rejects `NOT_SIGNED_IN`, so the
+customer is on the cart for a moment in between. iOS does not remove them again when that
+request fails (`REQUEST_FAILED`, although Shopify may have applied it), or when
+`configureCustomerAccounts` with different settings ran while it was in flight: in those cases
+call `signOutCustomer({ cartId })` again after the attach has settled.
 
 Preload again afterwards if you want a cached checkout. Rejects `NOT_CONFIGURED`, or on Android
 `REQUEST_FAILED` for an unexpected native error; web rejects `UNIMPLEMENTED`.
@@ -1420,6 +1431,10 @@ Payload of `preloadStateChange`.
 - `failed`: the preload could not be kept; `reason` is `httpError` (with `statusCode`),
   `navigationFailed`, `webContentUnavailable` or `protocolError`. A failed preload never fires
   `checkoutFail`; `present` still loads checkout normally.
+
+`loading` has no time limit. On iOS, a URL that leads to a web page other than checkout, with a
+successful HTTP status, stays `loading`, and presenting it shows that page without a
+`checkoutFail`.
 
 | Prop             | Type                                                    | Description                                                       |
 | ---------------- | ------------------------------------------------------- | ----------------------------------------------------------------- |

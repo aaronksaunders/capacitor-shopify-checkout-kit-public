@@ -197,7 +197,7 @@ export interface PreloadOptions {
    * Checkout URL from the Storefront API (`cart.checkoutUrl`). It must be an absolute `https://`
    * URL; anything else, including `http://`, is rejected with code `INVALID_URL`.
    *
-   * @example 'https://your-store.myshopify.com/cart/c/abc123?key=def456'
+   * @example 'https://{your-store}.myshopify.com/cart/c/abc123?key=def456'
    */
   url: string;
 }
@@ -227,7 +227,7 @@ export interface PresentOptions {
    * in Checkout Kit v4, so only `checkoutDismiss` fires and a completed order is not reported. See
    * [Shopify/checkout-kit#1031](https://github.com/Shopify/checkout-kit/issues/1031).
    *
-   * @example 'https://your-store.myshopify.com/cart/c/abc123?key=def456'
+   * @example 'https://{your-store}.myshopify.com/cart/c/abc123?key=def456'
    */
   url: string;
   /**
@@ -454,6 +454,10 @@ export interface CheckoutLinkClickEvent {
  * - `failed`: the preload could not be kept; `reason` is `httpError` (with `statusCode`),
  *   `navigationFailed`, `webContentUnavailable` or `protocolError`. A failed preload never fires
  *   `checkoutFail`; `present` still loads checkout normally.
+ *
+ * `loading` has no time limit. On iOS, a URL that leads to a web page other than checkout, with a
+ * successful HTTP status, stays `loading`, and presenting it shows that page without a
+ * `checkoutFail`.
  *
  * @since 0.1.0
  */
@@ -715,9 +719,9 @@ export interface SignOutCustomerOptions {
  *
  * - `INVALID_OPTIONS`: a required option is missing or malformed.
  * - `NOT_CONFIGURED`: `configureCustomerAccounts` has not been called since the app started.
- * - `NOT_SIGNED_IN`: no session (`attachCustomerToCart`). On iOS also `signInCustomer`, or an
- *   `attachCustomerToCart` that had to refresh the token, when `signOutCustomer` ran while that
- *   request to Shopify was in flight: the sign-out wins and nothing is stored.
+ * - `NOT_SIGNED_IN`: no session (`attachCustomerToCart`). On iOS also `signInCustomer` or
+ *   `attachCustomerToCart` when `signOutCustomer` ran while its request to Shopify was in flight:
+ *   the sign-out wins and nothing is stored.
  * - `SIGN_IN_CANCELLED`: the customer closed the sign-in page (Cancel, swiping the iOS sheet down,
  *   or Back on Android), or on Android the app's activity was destroyed while the in-app page was open.
  * - `SIGN_IN_FAILED`: Shopify returned an error, the callback did not match, or another sign-in is
@@ -1465,7 +1469,8 @@ export interface ShopifyCheckoutKitPlugin {
    * are best effort: the local session is deleted even when they fail. A sign-in or refresh still in flight cannot bring the session back. Data
    * reads (`getCustomerOrders`, `getCustomerOrder`, `getOrderTracking`, `getCustomerProfile` and the two address
    * calls) still in flight are not cancelled and can resolve with the previous customer's data after this call:
-   * drop them in the app (the sample apps compare a counter taken before the call) before showing or logging them.
+   * drop them in the app before showing or logging them, for example by counting sign-outs and ignoring an answer when
+   * the count changed during the call.
    *
    * It also removes the sign-in page's cookies, so the next in-app sign-in asks for an email even
    * when the logout request failed (for example offline). On Android it expires the shop's
@@ -1477,10 +1482,13 @@ export interface ShopifyCheckoutKitPlugin {
    * no private Custom Tab): there, ending the session at Shopify is what signs the customer out,
    * and a shared device should use `embedded`.
    *
-   * An `attachCustomerToCart` still in flight when `signOutCustomer({ cartId })` runs cannot leave
-   * the customer on the cart: on iOS it notices the sign-out when its cart request returns, removes
-   * the customer again and rejects `NOT_SIGNED_IN` (the customer is on the cart for a moment in
-   * between); Android runs the two one after the other.
+   * An `attachCustomerToCart` still in flight when `signOutCustomer({ cartId })` runs is handled:
+   * Android runs the two one after the other, and on iOS an attach whose cart request succeeds after
+   * the sign-out removes the customer again (best effort) and rejects `NOT_SIGNED_IN`, so the
+   * customer is on the cart for a moment in between. iOS does not remove them again when that
+   * request fails (`REQUEST_FAILED`, although Shopify may have applied it), or when
+   * `configureCustomerAccounts` with different settings ran while it was in flight: in those cases
+   * call `signOutCustomer({ cartId })` again after the attach has settled.
    *
    * Preload again afterwards if you want a cached checkout. Rejects `NOT_CONFIGURED`, or on Android
    * `REQUEST_FAILED` for an unexpected native error; web rejects `UNIMPLEMENTED`.

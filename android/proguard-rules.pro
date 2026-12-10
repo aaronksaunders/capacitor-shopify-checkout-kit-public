@@ -1,6 +1,6 @@
 # Consumer R8/ProGuard rules for capacitor-shopify-checkout-kit, applied to apps that minify.
-# A minified release of example-app/android is built against these rules; see
-# android/scripts/check-minified.mjs.
+# android/scripts/check-minified.mjs (development repository) checks a minified release build
+# against these rules.
 
 # Capacitor finds the plugin by class name (capacitor.plugins.json) and calls @PluginMethod
 # functions by name. Capacitor's own consumer rules cover this; kept here so the plugin does not

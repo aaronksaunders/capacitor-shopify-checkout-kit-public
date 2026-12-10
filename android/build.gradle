@@ -13,7 +13,7 @@ ext {
     // Tracks the SDK, not a free choice: Checkout Kit 4.1.1 is built against kotlinx-serialization
     // 1.7.3 but keeps it off our compile classpath, and CheckoutKitMapping encodes with the SDK's
     // Checkout.serializer(). Re-check this version (the SDK's POM / Gradle module) on every
-    // shopifyCheckoutKitVersion bump, then rerun the JVM tests and the minified example-app build.
+    // shopifyCheckoutKitVersion bump, then rerun the JVM tests and a minified app build.
     // Customer sign-in: the app's numeric shop ID (root `ext`, e.g. in variables.gradle) sets the callback
     // scheme `shop.<id>.app` of CustomerAuthRedirectActivity. Absent: `shop.0.app`, which no store uses.
     shopifyCustomerAccountShopId = rootProject.hasProperty('shopifyCustomerAccountShopId') ? rootProject.ext.shopifyCustomerAccountShopId : '0'

@@ -23,8 +23,8 @@ import type {
   CheckoutFailEvent,
   ConfigureOptions,
   PreloadStateChangeEvent,
-} from './definitions';
-import { ShopifyCheckoutKit } from './index';
+} from './definitions.js';
+import { ShopifyCheckoutKit } from './index.js';
 
 /**
  * How a checkout ended, as `onCheckoutOutcome` subscribers hear it: `complete` (from

@@ -1365,7 +1365,7 @@ A labelled amount (UCP `total`), used for checkout and line totals. Amounts are 
 
 | Prop               | Type                                                                                                      | Description                                                                |
 | ------------------ | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| **`type`**         | <code>'subtotal' \| 'total' \| 'tax' \| 'shipping' \| 'discount' \| 'fulfillment' \| (string & {})</code> | What the amount is. The known values are listed; other strings may appear. |
+| **`type`**         | <code>'shipping' \| 'subtotal' \| 'total' \| 'tax' \| 'discount' \| 'fulfillment' \| (string & {})</code> | What the amount is. The known values are listed; other strings may appear. |
 | **`amount`**       | <code>number</code>                                                                                       | Amount in ISO 4217 minor units.                                            |
 | **`display_text`** | <code>string</code>                                                                                       | Label to show the buyer.                                                   |
 
@@ -1423,7 +1423,7 @@ Payload of `preloadStateChange`.
 
 | Prop             | Type                                                    | Description                                                       |
 | ---------------- | ------------------------------------------------------- | ----------------------------------------------------------------- |
-| **`state`**      | <code>'idle' \| 'loading' \| 'ready' \| 'failed'</code> | State of the preload cache.                                       |
+| **`state`**      | <code>'failed' \| 'idle' \| 'loading' \| 'ready'</code> | State of the preload cache.                                       |
 | **`reason`**     | <code>string</code>                                     | Why the state changed, for `idle` and `failed`; absent otherwise. |
 | **`statusCode`** | <code>number</code>                                     | HTTP status, only with reason `httpError`.                        |
 
@@ -1443,7 +1443,7 @@ Payload of `customerSessionChange`.
 
 | Prop         | Type                                                | Description                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`reason`** | <code>'signedIn' \| 'signedOut' \| 'expired'</code> | Why it changed: `signedIn` after `signInCustomer`, `signedOut` after `signOutCustomer`, or `expired` when Shopify refused to refresh the session (HTTP 400 or 401) and the plugin deleted it. On `expired` the plugin also clears the preloaded checkout and, on Android, the in-app sign-in's Shopify cookies, as `signOutCustomer` does, so the next person to sign in is not signed in as this customer. |
+| **`reason`** | <code>'expired' \| 'signedIn' \| 'signedOut'</code> | Why it changed: `signedIn` after `signInCustomer`, `signedOut` after `signOutCustomer`, or `expired` when Shopify refused to refresh the session (HTTP 400 or 401) and the plugin deleted it. On `expired` the plugin also clears the preloaded checkout and, on Android, the in-app sign-in's Shopify cookies, as `signOutCustomer` does, so the next person to sign in is not signed in as this customer. |
 
 
 #### CustomerOrderPage
@@ -1616,7 +1616,7 @@ A discount that applies to an order. `kind` says what `title` is: the code the c
 
 | Prop        | Type                                                       | Description                               |
 | ----------- | ---------------------------------------------------------- | ----------------------------------------- |
-| **`kind`**  | <code>'automatic' \| 'code' \| 'manual' \| 'script'</code> | How the discount was applied.             |
+| **`kind`**  | <code>'manual' \| 'code' \| 'script' \| 'automatic'</code> | How the discount was applied.             |
 | **`title`** | <code>string</code>                                        | The discount code or the discount's name. |
 
 

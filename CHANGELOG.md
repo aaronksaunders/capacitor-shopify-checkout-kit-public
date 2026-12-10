@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.1.1 (2026-12-09)
+
+### Fixed
+
+- The API section of the README showed every method as returning `any`. The documented types are correct again; the code is unchanged.
+
 ## 0.1.0 (2026-12-09)
 
 First release: a Capacitor 9 plugin for Shopify Checkout Kit v4.

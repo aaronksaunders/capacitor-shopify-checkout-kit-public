@@ -1,0 +1,82 @@
+{
+  "name": "capacitor-shopify-checkout-kit",
+  "version": "0.1.0",
+  "description": "Capacitor plugin for Shopify Checkout Kit v4: present Shopify checkout natively on iOS and Android",
+  "main": "dist/plugin.cjs.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/esm/index.d.ts",
+  "unpkg": "dist/plugin.js",
+  "exports": {
+    ".": {
+      "types": "./dist/esm/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/plugin.cjs.js"
+    },
+    "./events": {
+      "types": "./dist/esm/events.d.ts",
+      "import": "./dist/esm/events.js",
+      "require": "./dist/events.cjs.js"
+    },
+    "./analytics": {
+      "types": "./dist/esm/analytics.d.ts",
+      "import": "./dist/esm/analytics.js",
+      "require": "./dist/analytics.cjs.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "android/src/main/",
+    "android/build.gradle",
+    "android/proguard-rules.pro",
+    "dist/",
+    "!dist/docs.json",
+    "ios/Sources",
+    "Package.swift",
+    "CapacitorShopifyCheckoutKit.podspec",
+    "LICENSE"
+  ],
+  "author": "Aaron Saunders",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/issues"
+  },
+  "homepage": "https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public#readme",
+  "keywords": [
+    "capacitor",
+    "capacitor-plugin",
+    "plugin",
+    "native",
+    "shopify",
+    "checkout",
+    "checkout-kit",
+    "ecommerce"
+  ],
+  "scripts": {
+    "clean": "rimraf ./dist",
+    "docgen": "docgen --api ShopifyCheckoutKitPlugin --output-readme README.md --output-json dist/docs.json",
+    "build": "npm run clean && npm run docgen && tsc && rollup -c rollup.config.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/docgen": "^0.3.1",
+    "rimraf": "^6.1.0",
+    "rollup": "^4.53.2",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=9.0.0"
+  },
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  }
+}

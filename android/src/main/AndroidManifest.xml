@@ -1,0 +1,39 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+        Lets `signInCustomer({ presentation: 'system' })` see Custom Tabs browsers on Android 11 (API 30) and
+        later, where package visibility hides them otherwise: CustomTabsClient.getPackageName needs this query to
+        find the default browser and check its Auth Tab support. Checkout Kit 4.1.1 declares the same query in its
+        own manifest, so today it is already in the app's merged manifest; this keeps sign-in from depending on that.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
+    <!--
+        Customer sign-in callback for the Custom Tab fallback (see CustomerAuthRedirectActivity).
+        The scheme comes from the app's `shopifyCustomerAccountShopId` Gradle property (android/build.gradle);
+        without it the placeholder scheme `shop.0.app` matches no real store.
+
+        The activity is exported because the browser must be able to open it, so any app can send it a
+        `shop.<id>.app://callback` intent, and another app could register the same (guessable) scheme. That is
+        harmless: a forged callback can only make the sign-in in progress fail (its `state` must match the attempt,
+        see CustomerAuth.code), and an intercepted code is useless without the attempt's PKCE verifier, which never
+        leaves the app.
+    -->
+    <application>
+        <activity
+            android:name=".CustomerAuthRedirectActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${shopifyCustomerAccountScheme}" android:host="callback" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -12,6 +12,13 @@ const integrations = [
   starlight({
     title: 'Capacitor Shopify Checkout Kit',
     description: 'Native Shopify checkout, customer sign-in and order history for Capacitor apps on iOS and Android.',
+    // Link preview images (1200x630, in public/). The URLs are absolute because link scrapers
+    // need them. assistant/index.mdx overrides the image in its frontmatter.
+    head: [
+      { tag: 'meta', attrs: { property: 'og:image', content: 'https://aaronksaunders.github.io/capacitor-shopify-checkout-kit-public/og-image.png' } },
+      { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+      { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://aaronksaunders.github.io/capacitor-shopify-checkout-kit-public/og-image.png' } },
+    ],
     social: [
       { icon: 'github', label: 'GitHub', href: 'https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public' },
     ],

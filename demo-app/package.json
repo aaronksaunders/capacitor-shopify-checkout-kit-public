@@ -1,0 +1,54 @@
+{
+  "name": "checkout-kit-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ridgeline: a branded Ionic React storefront that shows capacitor-shopify-checkout-kit to store owners",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "plugin:refresh": "node scripts/refresh-plugin.mjs",
+    "sync": "npm run plugin:refresh && npm run build && cap sync",
+    "assets": "capacitor-assets generate --ios --android --iconBackgroundColor '#1d3fbf' --iconBackgroundColorDark '#0b1430' --splashBackgroundColor '#1d3fbf' --splashBackgroundColorDark '#0b1430'",
+    "maestro:ios": "maestro --platform ios test ../.maestro/demo-happy-path.yaml",
+    "maestro:android": "maestro --platform android test ../.maestro/demo-happy-path.yaml"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/preferences": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.0",
+    "@ionic/react": "^9.0.15",
+    "@ionic/react-router": "^9.0.15",
+    "@tanstack/ai": "~1.8.0",
+    "@tanstack/ai-client": "~1.2.1",
+    "@tanstack/ai-react": "~1.1.1",
+    "capacitor-shopify-assistant": "file:../packages/assistant",
+    "capacitor-shopify-checkout-kit": "file:..",
+    "ionicons": "^8.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router": "^6.30.0",
+    "react-router-dom": "^6.30.0",
+    "zod": "~4.6.7"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.0.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "license": "MIT"
+}

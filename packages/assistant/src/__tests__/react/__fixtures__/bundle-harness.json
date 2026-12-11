@@ -1,0 +1,53 @@
+{
+  "main": {
+    "productId": 9000000000001,
+    "title": "Cushioned Dog Harness",
+    "handle": "cushioned-dog-harness",
+    "variantId": 2,
+    "variantTitle": "Bubblegum / M",
+    "price": "36.00",
+    "compareAtPrice": null,
+    "available": true,
+    "image": "https://cdn.shopify.com/v2.jpg",
+    "url": "https://pawpine.example.com/products/cushioned-dog-harness?variant=2"
+  },
+  "items": [
+    {
+      "productId": 20,
+      "title": "Hands-Free Rope Dog Leash",
+      "handle": "rope-leash",
+      "variantId": 23,
+      "variantTitle": "Bubblegum",
+      "price": "36.00",
+      "compareAtPrice": "48.00",
+      "available": true,
+      "image": "https://cdn.shopify.com/v23.jpg",
+      "url": "https://pawpine.example.com/products/rope-leash?variant=23"
+    },
+    {
+      "productId": 60,
+      "title": "Poop Bag Carrier",
+      "handle": "poop-bag-carrier",
+      "variantId": 61,
+      "variantTitle": "Oxford",
+      "price": "6.75",
+      "compareAtPrice": null,
+      "available": true,
+      "image": "https://cdn.shopify.com/v61.jpg",
+      "url": "https://pawpine.example.com/products/poop-bag-carrier?variant=61"
+    },
+    {
+      "productId": 70,
+      "title": "Collar Tag",
+      "handle": "collar-tag",
+      "variantId": 71,
+      "variantTitle": "",
+      "price": "12.50",
+      "compareAtPrice": null,
+      "available": true,
+      "image": "https://cdn.shopify.com/v71.jpg",
+      "url": "https://pawpine.example.com/products/collar-tag?variant=71"
+    }
+  ],
+  "source": "recommendations"
+}

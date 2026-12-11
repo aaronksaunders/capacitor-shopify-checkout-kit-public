@@ -3,7 +3,7 @@ package io.github.aaronksaunders.shopifycheckoutkit
 import android.content.Context
 import org.json.JSONObject
 
-/** Storefront API settings used to look up carts. Contract: `StorefrontOptions` in `src/definitions.ts`. */
+/** Storefront API settings used to create (`presentCart`) and look up carts. Contract: `StorefrontOptions` in `src/definitions.ts`. */
 internal data class StorefrontConfig(
     /** `*.myshopify.com` domain, host only. */
     val storeDomain: String,
@@ -16,7 +16,7 @@ internal data class StorefrontConfig(
     companion object {
         /**
          * Reads the JavaScript options (`null` for absent keys). Throws `INVALID_OPTIONS` when the domain or
-         * token is missing, or the domain has a scheme or path.
+         * token is missing, or the domain has a scheme, path or port.
          */
         fun parse(option: (String) -> String?): StorefrontConfig {
             fun text(key: String) = option(key)?.trim()?.takeIf { it.isNotEmpty() }
@@ -111,7 +111,7 @@ internal class SharedPreferencesPendingCheckoutStore(context: Context) : Pending
  * `checkoutComplete` can be lost when the app is killed while the buyer approves the payment in another app,
  * or when the sheet is closed before checkout reports the order (the plugin emits nothing after
  * `checkoutDismiss`). Closing during "Processing" still delivered it in an iOS test; a real lost order has not
- * been reproduced yet. So `present` with a `cartId` records that cart, a delivered `checkoutComplete` deletes the
+ * been reproduced yet. So `present` with a `cartId`, and `presentCart`, record that cart, a delivered `checkoutComplete` deletes the
  * record, and [check] asks the Storefront API for the recorded cart: Shopify deletes a cart when its order is
  * created, so a cart that is gone means the order was (almost certainly) placed. A cart also disappears when it
  * expires, after days of inactivity, so records older than [MAX_AGE_MS] are dropped instead of checked.

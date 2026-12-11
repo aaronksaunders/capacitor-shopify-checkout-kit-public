@@ -1,0 +1,9 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+---
+# The native header is gone and the app is back on screen.
+- extendedWaitUntil:
+    notVisible: 'Checkout'
+    timeout: 30000
+- assertNotVisible: 'Close Checkout'
+- assertNotVisible:
+    id: 'shopify_checkout_kit_close_button'

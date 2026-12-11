@@ -1,7 +1,8 @@
 import Foundation
 
 /// Stateless helpers of `CustomerAccount`: token-endpoint and `NOT_SIGNED_IN` failures, and form encoding. Kept
-/// out of the actor body because they touch no actor state.
+/// out of the actor body because they touch no actor state. The lock-protected values the actor shares with other
+/// threads are at the end of the file.
 extension CustomerAccount {
     /// `REQUEST_FAILED` for a non-2xx token reply, carrying the status and Shopify's `error` field.
     static func tokenFailure(_ reply: (status: Int, json: [String: Any])) -> CustomerAuth.Failure {
@@ -36,4 +37,32 @@ extension CustomerAccount {
     static var superseded: CustomerAuth.Failure {
         CustomerAuth.Failure(code: "NOT_SIGNED_IN", message: "The customer signed out (or in again) during the request.")
     }
+}
+
+/// A flag that is set once and read from any thread; see `CustomerAccount.retire`.
+final class RetiredFlag: @unchecked Sendable {
+    /// Guards `value`.
+    private let lock = NSLock()
+    /// Whether `set` was called.
+    private var value = false
+
+    /// Whether `set` was called.
+    var isSet: Bool { lock.withLock { value } }
+
+    /// Sets the flag for good.
+    func set() { lock.withLock { value = true } }
+}
+
+/// An optional string that is written and read from any thread; see `CustomerAccount.signedInCustomerID`.
+final class LockedString: @unchecked Sendable {
+    /// Guards `stored`.
+    private let lock = NSLock()
+    /// The current string.
+    private var stored: String?
+
+    /// The string from the last `set`; nil before it.
+    var value: String? { lock.withLock { stored } }
+
+    /// Replaces the string.
+    func set(_ value: String?) { lock.withLock { stored = value } }
 }

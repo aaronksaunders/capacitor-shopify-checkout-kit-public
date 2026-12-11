@@ -1,0 +1,18 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+---
+# Waits for the native checkout sheet and its close button.
+# The app has no element that reads exactly "Checkout", so this is the native header.
+- extendedWaitUntil:
+    visible: 'Checkout'
+    timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: 'shopify_checkout_kit_close_button'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: 'Close Checkout'

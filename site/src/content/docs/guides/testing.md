@@ -71,17 +71,20 @@ What has been run end to end against a live store, and what is still open. Items
 | Area | Checked on | How |
 | --- | --- | --- |
 | Checkout: present, preload, events, dismiss, test orders | iOS simulator and Android emulator | Shopify's test gateway |
+| `presentCart`: checkout opens | Physical iPhone (order completed), iOS simulator, Android emulator (no order placed) | Live store |
 | Customer sign-in | Physical iOS and Android devices, iOS simulator, Android emulator (API 33) | Emailed one-time code |
 | Attach, prefilled checkout, session after relaunch, sign-out | iOS simulator and Android emulator (API 33) | Also: closing the sign-in page, sign-out offline (Android), "Don't keep activities" |
 | Order list, order detail, `getOrderTracking` | Physical iOS and Android devices, iOS simulator, Android emulator | Live store; fields checked against Customer Account API `2026-10`; mapping unit-tested on both platforms |
 | Sorting by total, search | Android emulator | Live store |
 | `checkPendingCheckout` | iOS (cart that no longer exists); Android unit tests | Storefront API returns the cart before payment and `null` after |
+| Lost order: a real payment whose `checkoutComplete` was lost | iOS simulator | Shopify's test gateway; the app was ended about a second after "Pay now", and on relaunch `checkPendingCheckout` reported `ordered` and the sample app showed "Your order was placed" |
 
 Not yet run against a store:
 
 | Area | Open items |
 | --- | --- |
+| `presentCart` | A physical Android phone; a sold-out or partly stocked variant (unit-tested on web, iOS and Android) |
 | Customer sign-in | `presentation: 'system'` on Android (Auth Tab needs Chrome 137 or later, or Custom Tab); a cart attached more than an hour earlier; Shop and passkey sign-in; store credit, saved cards or B2B pricing for an attached customer |
 | Order history | Lookup by `orderNumber` (including stores with an order-number prefix or suffix); date filters; a second page; orders with refunds, discounts, several tracking events or more lines than one call returns; how soon a new order appears; search on product names |
-| Lost orders | A real payment whose `checkoutComplete` was lost |
+| Lost orders | A real payment whose `checkoutComplete` was lost, on Android |
 | Wallets | Apple Pay and Google Pay through the plugin (coming soon) |

@@ -1,0 +1,87 @@
+{
+  "name": "capacitor-shopify-assistant",
+  "version": "0.1.0-beta.0",
+  "description": "AI shopping assistant client for Capacitor: chat to a real Shopify Storefront cart to native checkout",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    },
+    "./react/styles.css": "./dist/react/styles.css",
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist/",
+    "REPLACING-THE-UI.md",
+    "BUILD-YOUR-OWN-SERVER.md"
+  ],
+  "author": "Aaron Saunders",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public.git",
+    "directory": "packages/assistant"
+  },
+  "bugs": {
+    "url": "https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/issues"
+  },
+  "homepage": "https://aaronksaunders.github.io/capacitor-shopify-checkout-kit-public/assistant/",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "types:plugin": "tsc -p ../../tsconfig.json --emitDeclarationOnly",
+    "pretypecheck": "npm run types:plugin",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run typecheck && vitest run --coverage",
+    "prebuild": "npm run types:plugin",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node scripts/copy-css.mjs",
+    "check:esm": "node scripts/check-esm.mjs",
+    "check:guide": "node scripts/check-guide.mjs",
+    "contracts:update": "UPDATE_CONTRACTS=1 vitest run src/__tests__/contracts.test.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@tanstack/ai": "~1.8.0",
+    "@tanstack/ai-client": "~1.2.1",
+    "zod": "~4.6.7"
+  },
+  "devDependencies": {
+    "@capacitor/core": "^9.0.0",
+    "@tanstack/ai-react": "~1.1.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "capacitor-shopify-checkout-kit": ">=0.2.0 || >=0.3.0-beta.0",
+    "@tanstack/ai-react": "~1.1.1",
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "capacitor-shopify-checkout-kit": {
+      "optional": true
+    },
+    "@tanstack/ai-react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "sideEffects": [
+    "*.css"
+  ]
+}

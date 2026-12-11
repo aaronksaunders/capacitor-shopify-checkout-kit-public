@@ -21,6 +21,10 @@ import Badges from '../../components/Badges.astro';
 import meta from '../../data/meta.json';
 import { Content as LatestRelease } from '../../data/latest-release.md';
 
+:::note[Preview]
+This is a preview release, installed with the `@beta` tag. It includes a preview of the [AI shopping assistant](assistant/).
+:::
+
 <Badges />
 
 ## The Whole Buying Journey, Native
@@ -43,7 +47,7 @@ import { Content as LatestRelease } from '../../data/latest-release.md';
 ## Install
 
 ```bash
-npm install capacitor-shopify-checkout-kit
+npm install capacitor-shopify-checkout-kit@beta
 npx cap sync
 ```
 
@@ -77,14 +81,14 @@ await ShopifyCheckoutKit.present({ url: cart.checkoutUrl });   // when they tap 
   <Card title="Coming Soon: Apple Pay and Google Pay" icon="approve-check">
     Wallet support is on the roadmap: Apple Pay on iOS and Google Pay on Android. [Follow the progress](guides/wallets/).
   </Card>
-  <Card title="Coming Soon: AI Shopping Assistant" icon="rocket">
-    A companion module for an in-app assistant that searches the store's real catalog, answers policy questions, and hands off to native checkout and order tracking for signed-in customers.
+  <Card title="AI Shopping Assistant" icon="rocket">
+    A companion package for an in-app assistant that searches the store's real catalog, answers policy questions, and hands off to native checkout. [Meet the assistant](assistant/).
   </Card>
 </CardGrid>
 
 ## See It on a Device
 
-Real screenshots from the plugin's sample app, running against a Shopify test store with a test customer. The checkout itself is Shopify's own, shown natively over the app.
+Screenshots from the plugin's sample app. The checkout itself is Shopify's own, shown natively over the app.
 
 <div class="shots">
   <figure><img src="screens/ios-cart.webp" alt="Cart screen in the iOS sample app, with a Check out button" width="540" height="1174" loading="lazy" /><figcaption>iOS sample app cart</figcaption></figure>

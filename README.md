@@ -1,8 +1,10 @@
 # Capacitor Shopify Checkout Kit
 
+> **Preview.** This is a preview release: install it with the `@beta` tag. It comes with a preview of an [AI shopping assistant](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/packages/assistant/README.md) built on this plugin.
+
 `capacitor-shopify-checkout-kit` · [Docs site](https://aaronksaunders.github.io/capacitor-shopify-checkout-kit-public/) · Built and maintained by [Clearly Innovative](https://www.clearlyinnovative.com)
 
-Capacitor plugin for [Shopify Checkout Kit](https://github.com/Shopify/checkout-kit) v4. It shows a store's real Shopify checkout in a native sheet on iOS and Android, and reports what happens in it as typed events (start, update, complete, fail, dismiss, link click). Checkout can be preloaded so it opens faster, and the native sheet can be themed. You create the cart with the Storefront API; the plugin presents its `checkoutUrl`.
+Capacitor plugin for [Shopify Checkout Kit](https://github.com/Shopify/checkout-kit) v4. It shows a store's real Shopify checkout in a native sheet on iOS and Android, and reports what happens in it as typed events (start, update, complete, fail, dismiss, link click). Checkout can be preloaded so it opens faster, and the native sheet can be themed. You create the cart with the Storefront API and the plugin presents its `checkoutUrl`; for a "Buy now" button, [`presentCart`](docs/GUIDE.md#buy-now-with-presentcart) does both in one call.
 
 **Customer sign-in.** Customers can sign in with their Shopify customer account, so checkout opens with their email, saved address and shipping method filled in. The plugin runs the whole sign-in natively (Shopify's sign-in page, tokens, session storage and refresh, attaching the customer to the cart, sign-out); your JavaScript never sees a token. See [Customer sign-in](docs/GUIDE.md#customer-sign-in).
 
@@ -22,13 +24,14 @@ This is an unofficial community plugin. It is not affiliated with, endorsed by o
 6. Optional: [let customers sign in](docs/GUIDE.md#customer-sign-in) so checkout opens with their details filled in (guide). It needs a Customer Account API client in your store and, on Android, your shop ID in `variables.gradle`.
 7. If something goes wrong, see [Troubleshooting](docs/GUIDE.md#troubleshooting) (guide).
 
-The [user guide](docs/GUIDE.md) covers each step in detail. This page is the reference: installation, configuration, platform differences, limitations and the API.
+The [user guide](docs/GUIDE.md) covers each step in detail. For a full storefront built on the plugin (Ionic React, product grid to native checkout), see the [Ridgeline demo app](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/demo-app/README.md). This page is the reference: installation, configuration, platform differences, limitations and the API.
 
 ## Compatibility
 
 | Plugin version | Capacitor | Checkout Kit (iOS) | Checkout Kit (Android) | Minimum iOS | Minimum Android | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.2.x | 8 or 9 | 4.2.0 or later 4.x | 4.1.1 | 16.0 | API 26 | Active |
+| 0.3.x | 8 or 9 | 4.2.0 or later 4.x | 4.1.1 | 16.0 | API 26 | Active |
+| 0.2.0 | 8 or 9 | 4.2.0 or later 4.x | 4.1.1 | 16.0 | API 26 | Superseded |
 | 0.1.0 to 0.1.2 | 9 | 4.2.0 or later 4.x | 4.1.1 | 16.0 | API 26 | Superseded |
 
 From 0.2.0, one plugin version works with both Capacitor 8 and Capacitor 9; there is nothing to choose when you install it. Capacitor 8 apps need two settings raised first, see [Capacitor 8](#capacitor-8). Capacitor 7 and older are not supported.
@@ -36,6 +39,18 @@ From 0.2.0, one plugin version works with both Capacitor 8 and Capacitor 9; ther
 Shopify versions the iOS and Android SDKs separately. 4.1.1 was the latest Android release when this plugin was built, and it is the version tested. Web: not supported for checkout (see above).
 
 Tools: **Node 24 or later** for Capacitor 9 (its CLI refuses older versions with `The Capacitor CLI requires NodeJS >=24.0.0`; the Capacitor 8 CLI needs Node 22 or later), Xcode 16 or later (Checkout Kit uses Swift 6 tools), and Android Studio with JDK 21 and Android SDK Platform 37 (Capacitor 9) or 36 (Capacitor 8).
+
+## AI shopping assistant (preview)
+
+[`capacitor-shopify-assistant`](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/packages/assistant/README.md) adds a chat assistant to a Capacitor app: chat, a real Shopify cart and this plugin's native checkout. It includes a reference chat UI that you can restyle or [replace entirely](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/packages/assistant/REPLACING-THE-UI.md). It needs a chat server that you host; here is [the server source](https://github.com/aaronksaunders/shopify-ai-assistant-demo/tree/main/app).
+
+```bash
+npm install capacitor-shopify-checkout-kit@beta capacitor-shopify-assistant@beta
+```
+
+## Demo
+
+[`demo-app/`](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/demo-app/README.md) is "Ridgeline", a branded snowboard storefront built with Ionic React and Capacitor 9: product grid, product detail, cart, native checkout, order confirmation, optional customer sign-in and the AI assistant. It needs a store domain and a **public** Storefront API token; follow the steps in its README.
 
 ## Installation
 
@@ -73,7 +88,7 @@ Nothing else differs: the plugin, its API and the steps below are the same for C
 In your app:
 
 ```bash
-npm install capacitor-shopify-checkout-kit
+npm install capacitor-shopify-checkout-kit@beta
 npm run build   # your app's web build
 npx cap sync
 ```
@@ -326,7 +341,7 @@ For analytics, `capacitor-shopify-checkout-kit/analytics` provides `toAnalyticsE
 
 ### Can I use this with Ionic, React, Vue or Angular?
 
-Yes. The plugin is framework-agnostic: it is a Capacitor plugin that you call from any web code running in the app. Add listeners once, after the window `load` event, and not in components. See [In a framework app (React, Angular, Vue)](docs/GUIDE.md#in-a-framework-app-react-angular-vue) in the guide.
+Yes. The plugin is framework-agnostic: it is a Capacitor plugin that you call from any web code running in the app. Add listeners once, after the window `load` event, and not in components. See [In a framework app (React, Angular, Vue)](docs/GUIDE.md#in-a-framework-app-react-angular-vue) in the guide. The [demo app](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/demo-app/README.md) is built with Ionic React.
 
 ### Is this an official Shopify plugin?
 
@@ -356,6 +371,7 @@ Only as a fallback. `present` navigates the page to the checkout URL and no even
 * [`dismiss()`](#dismiss)
 * [`respondToGeolocationRequest(...)`](#respondtogeolocationrequest)
 * [`configureStorefront(...)`](#configurestorefront)
+* [`presentCart(...)`](#presentcart)
 * [`checkPendingCheckout()`](#checkpendingcheckout)
 * [`configureCustomerAccounts(...)`](#configurecustomeraccounts)
 * [`signInCustomer(...)`](#signincustomer)
@@ -561,15 +577,72 @@ Answers the latest `geolocationRequest`. Android only; does nothing on iOS and t
 configureStorefront(options: StorefrontOptions) => Promise<void>
 ```
 
-Sets the Storefront API settings `checkPendingCheckout` uses to look up carts. Not needed when
+Sets the Storefront API settings `checkPendingCheckout` and `presentCart` use. Not needed when
 you call `configureCustomerAccounts`, whose settings are used otherwise. Resolves without a
-network request. Rejects `INVALID_OPTIONS`; resolves and does nothing on the web.
+network request. Rejects `INVALID_OPTIONS` when the domain or token is missing or the domain has a
+scheme, path or port, on every platform. On the web the settings are kept in memory for `presentCart`
+only (lost when the page reloads); `checkPendingCheckout` still reports `none` there.
 
 | Param         | Type                                                            |
 | ------------- | --------------------------------------------------------------- |
 | **`options`** | <code><a href="#storefrontoptions">StorefrontOptions</a></code> |
 
 **Since:** 0.1.0
+
+--------------------
+
+
+### presentCart(...)
+
+```typescript
+presentCart(options: PresentCartOptions) => Promise<PresentCartResult>
+```
+
+One-shot "buy now": creates a Storefront API cart with `lines` (`cartCreate`), attaches the
+signed-in customer when there is one, then presents its checkout as `present` does, passing the
+new `cartId` so `checkPendingCheckout` can follow it up.
+
+In order:
+
+1. Validates `options` (`INVALID_OPTIONS`) and the configuration (`NOT_CONFIGURED`), with no request.
+2. Creates the cart with the settings of `configureStorefront`, else of `configureCustomerAccounts`.
+   If none of the units asked for is in stock, rejects `CART_UPDATE_FAILED` and presents nothing. If
+   only some are, checkout opens with those, and the result does not say which are missing.
+3. Unless `attachCustomer` is `false`, when customer accounts are configured, attaches the customer as
+   `attachCustomerToCart` does. This happens only when the `storeDomain` of `configureCustomerAccounts`
+   equals the one the cart was created on (ignoring case); otherwise nothing is attached, so the
+   customer's token is never sent to a different store.
+4. If attaching fails for any reason (signed out, expired session, network, user errors), that cart is
+   not presented, because it may carry the customer anyway (Shopify can apply the change and the reply get
+   lost). A second cart is created with the same lines and presented anonymously, with
+   `customerAttached: false` and its own `cartId`; if creating it fails, the call rejects with that error.
+   An expired session still emits `customerSessionChange` `expired`.
+5. Just before presenting an attached cart, checks that the same customer is still signed in. If not (a
+   sign-out ran meanwhile), nothing is presented or recorded, the plugin tries to remove the customer from
+   the cart, and the call rejects `NOT_SIGNED_IN`.
+6. Presents the URL attaching returned, or else the anonymous cart's, with `linkAction`.
+
+Android runs `presentCart`'s requests one at a time with the other customer account calls, so it waits
+for those made before it (a slow `getCustomerOrders` delays checkout). iOS does not queue it.
+
+Resolves `{ presented, cartId, checkoutUrl, customerAttached }` when presentation starts; follow the
+outcome through the `checkout*` events. `presented: false` (a checkout is already open) still
+created a cart, which is then not recorded for `checkPendingCheckout`. Every call creates a new cart
+(two when attaching fails, also for a signed-out buyer when customer accounts are configured),
+so a double tap creates two (the second call normally resolves `presented: false`); disable your
+button while the call is pending.
+
+Rejects with a `PresentCartRejectCode`, or with `present`'s codes (`CheckoutRejectCode`) once the
+cart exists; neither rejection carries the `cartId`. On the web it never attaches a customer and, like `present`, navigates the page to
+checkout.
+
+| Param         | Type                                                              |
+| ------------- | ----------------------------------------------------------------- |
+| **`options`** | <code><a href="#presentcartoptions">PresentCartOptions</a></code> |
+
+**Returns:** <code>Promise&lt;<a href="#presentcartresult">PresentCartResult</a>&gt;</code>
+
+**Since:** 0.3.0
 
 --------------------
 
@@ -584,7 +657,7 @@ Finds out whether the last checkout presented with a `cartId` placed an order th
 never heard about. `checkoutComplete` can be lost when the system ends the app while the buyer
 approves the payment in another app, or when the buyer closes the sheet before checkout reports
 the order. Closing while it says "Processing" is not enough on its own: in a test on iOS the
-event still arrived. A real lost order has not been reproduced yet.
+event still arrived. A real lost order has been tested on iOS and Android.
 
 The plugin records the `cartId` when the checkout is presented and deletes the record when it
 delivers `checkoutComplete` to a listener. This method asks the Storefront API whether the
@@ -738,6 +811,9 @@ customer is on the cart for a moment in between. iOS does not remove them again 
 request fails (`REQUEST_FAILED`, although Shopify may have applied it), or when
 `configureCustomerAccounts` with different settings ran while it was in flight: in those cases
 call `signOutCustomer({ cartId })` again after the attach has settled.
+
+A `presentCart` still in flight needs nothing from you: it does not present a cart for a customer who
+has signed out (it rejects `NOT_SIGNED_IN`, or presents a new anonymous cart if attaching failed).
 
 Preload again afterwards if you want a cached checkout. Rejects `NOT_CONFIGURED`, or on Android
 `REQUEST_FAILED` for an unexpected native error; web rejects `UNIMPLEMENTED`.
@@ -1230,11 +1306,43 @@ Options for `respondToGeolocationRequest`.
 Storefront API settings, passed to `configureStorefront`. Both values are public: the token is the
 public Storefront API token the app already uses for its cart.
 
-| Prop                        | Type                | Description                                      |
-| --------------------------- | ------------------- | ------------------------------------------------ |
-| **`storeDomain`**           | <code>string</code> | The store's `*.myshopify.com` domain, host only. |
-| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token.              |
-| **`apiVersion`**            | <code>string</code> | Storefront API version. Default `2026-10`.       |
+| Prop                        | Type                | Description                                                               |
+| --------------------------- | ------------------- | ------------------------------------------------------------------------- |
+| **`storeDomain`**           | <code>string</code> | The store's `*.myshopify.com` domain, host only: no scheme, path or port. |
+| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token.                                       |
+| **`apiVersion`**            | <code>string</code> | Storefront API version. Default `2026-10`.                                |
+
+
+#### PresentCartResult
+
+Result of `presentCart`.
+
+| Prop                   | Type                 | Description                                                                                                                                                                                                                                                                                                       |
+| ---------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`cartId`**           | <code>string</code>  | The cart that was created (`gid://shopify/Cart/...`). Also reported when `presented` is `false`: the cart exists either way, but it is only recorded for `checkPendingCheckout` when it was presented. When attaching failed, this is the second cart, created for anonymous checkout.                            |
+| **`checkoutUrl`**      | <code>string</code>  | The checkout URL to present: the one attaching returned when `customerAttached`, else that of the cart `cartId`. It was not shown when `presented` is `false`.                                                                                                                                                    |
+| **`customerAttached`** | <code>boolean</code> | `true` when the signed-in customer was attached. `false` when `attachCustomer` is `false`, customer accounts are not configured or are configured for another store than the cart's, nobody is signed in, attaching failed (any reason; checkout then opens anonymously, with a new cart), and always on the web. |
+
+
+#### PresentCartOptions
+
+Options for `presentCart`.
+
+| Prop                 | Type                                                              | Description                                                                                                                                                                                    | Default           |
+| -------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| **`lines`**          | <code>CartLineInput[]</code>                                      | The cart's lines, at least one. An empty or missing array rejects `INVALID_OPTIONS`.                                                                                                           |                   |
+| **`attachCustomer`** | <code>boolean</code>                                              | Attach the signed-in customer to the cart before presenting it, so checkout opens with their details filled in. Only `false` turns it off. Ignored on the web, which has no customer accounts. | <code>true</code> |
+| **`linkAction`**     | <code><a href="#checkoutlinkaction">CheckoutLinkAction</a></code> | Passed to `present`; see <a href="#presentoptions">`PresentOptions.linkAction`</a>.                                                                                                            |                   |
+
+
+#### CartLineInput
+
+One line of the cart `presentCart` creates.
+
+| Prop                | Type                | Description                                                                                                                                                                                |
+| ------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`merchandiseId`** | <code>string</code> | The product variant to buy: `gid://shopify/ProductVariant/` followed by the variant's numeric ID. Anything else (a bare number, a product GID, an empty string) rejects `INVALID_OPTIONS`. |
+| **`quantity`**      | <code>number</code> | How many to buy: a whole number from 1 to 2147483647 (the largest GraphQL `Int`). `0`, negatives, fractions, strings and larger numbers reject `INVALID_OPTIONS`.                          |
 
 
 #### PendingCheckoutResult
@@ -1281,14 +1389,14 @@ identifiers, not secrets: the Storefront API token is the public one the app alr
 The store needs new customer accounts and a Headless storefront whose <a href="#customer">Customer</a> Account API
 client is of type **Public (mobile app)**; see "<a href="#customer">Customer</a> sign-in" in docs/GUIDE.md.
 
-| Prop                        | Type                | Description                                                                                                                                                         |
-| --------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`shopId`**                | <code>string</code> | The numeric shop ID, as in `https://shopify.com/{shopId}/account`. Digits only.                                                                                     |
-| **`clientId`**              | <code>string</code> | Client ID of the storefront's <a href="#customer">Customer</a> Account API client (type Public (mobile app)).                                                       |
-| **`storeDomain`**           | <code>string</code> | The store's `*.myshopify.com` domain, used for Storefront API cart calls.                                                                                           |
-| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token, used for `attachCustomerToCart` and `signOutCustomer`, and by `checkPendingCheckout` when `configureStorefront` was not called. |
-| **`apiVersion`**            | <code>string</code> | API version for the Storefront and <a href="#customer">Customer</a> Account APIs. Default `2026-10`.                                                                |
-| **`scopes`**                | <code>string</code> | OAuth scopes. Default `openid email customer-account-api:full`.                                                                                                     |
+| Prop                        | Type                | Description                                                                                                                                                                           |
+| --------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`shopId`**                | <code>string</code> | The numeric shop ID, as in `https://shopify.com/{shopId}/account`. Digits only.                                                                                                       |
+| **`clientId`**              | <code>string</code> | Client ID of the storefront's <a href="#customer">Customer</a> Account API client (type Public (mobile app)).                                                                         |
+| **`storeDomain`**           | <code>string</code> | The store's `*.myshopify.com` domain, used for Storefront API cart calls.                                                                                                             |
+| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token, used for `attachCustomerToCart` and `signOutCustomer`, and by `checkPendingCheckout` and `presentCart` when `configureStorefront` was not called. |
+| **`apiVersion`**            | <code>string</code> | API version for the Storefront and <a href="#customer">Customer</a> Account APIs. Default `2026-10`.                                                                                  |
+| **`scopes`**                | <code>string</code> | OAuth scopes. Default `openid email customer-account-api:full`.                                                                                                                       |
 
 
 #### SignInCustomerOptions
@@ -1827,9 +1935,7 @@ Where the customer sign-in page is shown.
 
 Construct a type with a set of properties K of type T
 
-<code>{
- [P in K]: T;
- }</code>
+<code>{ [P in K]: T; }</code>
 
 
 #### CheckoutErrorCode

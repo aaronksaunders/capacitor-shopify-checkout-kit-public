@@ -1,0 +1,81 @@
+appId: io.github.aaronksaunders.checkoutkitdemo
+name: Demo app AI assistant screen (welcome shelf, picker, cart drawer, starter chip)
+tags:
+  - demo-app
+---
+# Ridgeline demo app (demo-app/), the /assistant screen against a real chat server and store: the
+# welcome shelf loads, tapping "The Complete Snowboard" opens its picker, "Powder" is chosen and added,
+# the cart drawer opens with that line, is closed, and a starter chip gets a reply. Up to the last
+# step no language model is involved, and the last step asserts only that a reply starts and ends.
+# Nothing is bought.
+#
+# Needs: the demo app installed with VITE_ASSISTANT_ENDPOINT and VITE_ASSISTANT_SESSION_URL in
+# demo-app/.env.local, the chat server running with its UI endpoints (see "AI assistant" in
+# demo-app/README.md), and a store in demo-app/.env that has Shopify's sample products, with "The
+# Complete Snowboard" on the welcome shelf and its "Powder" color in stock. English device language.
+#
+# Run (from the repository root; folder runs skip it, see config.yaml):
+#   maestro --udid <device> test .maestro/assistant-ui.yaml
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Product: .*'
+    timeout: 30000
+- tapOn: 'Shopping assistant'
+# The shelf's first line is "Read N products ...", which iOS reports in pieces.
+- extendedWaitUntil:
+    visible: '[0-9]+\+? products'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: assistant-ui-1-welcome
+
+# The card's accessibility text starts with whatever iOS reads in its photo, hence the leading ".*".
+- tapOn: '.*The Complete Snowboard \$.*'
+# The stock line belongs to the picker only.
+- extendedWaitUntil:
+    visible: 'In stock'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: assistant-ui-2-picker
+
+# The picker is the end of the thread, so swiping to the end shows its options and button. Not
+# scrollUntilVisible: Maestro counts what is behind the footer as visible, and a tap there hits a
+# starter chip. The swipes start inside the thread, above the chips.
+- swipe:
+    start: '50%, 55%'
+    end: '50%, 15%'
+- swipe:
+    start: '50%, 55%'
+    end: '50%, 15%'
+- waitForAnimationToEnd
+- tapOn: 'Powder'
+- waitForAnimationToEnd
+- takeScreenshot: assistant-ui-3-option
+# Every shelf card has an "Add to cart" too; the picker's is the one under the stock line.
+- tapOn:
+    text: 'Add to cart'
+    below: 'In stock'
+
+# The drawer opens by itself after an add.
+- extendedWaitUntil:
+    visible: 'Your cart'
+    timeout: 30000
+- assertVisible: 'Items in the assistant.s cart: 1'
+- assertVisible: '.*Complete Snowboard.*Powder.*'
+- waitForAnimationToEnd
+- takeScreenshot: assistant-ui-4-drawer
+- tapOn: '×'
+- assertNotVisible: 'Your cart'
+
+# The chips are still there: nothing has been said yet.
+- tapOn: 'What are your best sellers\?'
+- extendedWaitUntil:
+    visible: 'Stop'
+    timeout: 10000
+    optional: true
+# "Send" is back once the reply has finished.
+- extendedWaitUntil:
+    visible: 'Send'
+    timeout: 180000
+- waitForAnimationToEnd
+- takeScreenshot: assistant-ui-5-reply

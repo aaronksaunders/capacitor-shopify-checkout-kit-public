@@ -1,0 +1,35 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+name: An unusable cart URL ends in checkoutFail or checkoutDismiss
+tags:
+  - network
+---
+# Run: maestro test .maestro/checkout-fail.yaml (needs network).
+# Default URL: a store that does not exist. Pass -e EXPIRED_CHECKOUT_URL=... to use a real expired cart.
+- runFlow: subflows/launch.yaml
+- runFlow:
+    file: subflows/enter-url.yaml
+    env:
+      URL: "${typeof EXPIRED_CHECKOUT_URL !== 'undefined' ? EXPIRED_CHECKOUT_URL : 'https://checkout-kit-e2e-no-such-store.myshopify.com/cart/c/expired'}"
+- scrollUntilVisible:
+    element: 'Present'
+    centerElement: true
+- tapOn: 'Present'
+# Give checkout time to fail. It may close itself, or stay open until the buyer closes it.
+- extendedWaitUntil:
+    # Never appears: this is a fixed wait.
+    visible: 'waiting-for-checkout-to-fail'
+    timeout: 20000
+    optional: true
+- runFlow: subflows/close-checkout.yaml
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} (checkoutFail|checkoutDismiss)'
+    timeout: 30000
+# The default URL is known to fail with a 404, so require the failure itself.
+- runFlow:
+    when:
+      true: ${typeof EXPIRED_CHECKOUT_URL === 'undefined'}
+    commands:
+      - scrollUntilVisible:
+          element: '\d\d:\d\d:\d\d\.\d{3} checkoutFail'
+      - scrollUntilVisible:
+          element: '.*"code": "http_error".*'

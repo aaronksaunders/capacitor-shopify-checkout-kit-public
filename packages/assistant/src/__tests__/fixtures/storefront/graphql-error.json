@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "message": "Field 'nope' doesn't exist on type 'Cart'",
+      "extensions": {
+        "code": "undefinedField"
+      }
+    }
+  ]
+}

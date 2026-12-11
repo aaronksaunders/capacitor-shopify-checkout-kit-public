@@ -34,6 +34,7 @@ const integrations = [
         'reference/api', 'reference/platform-support', 'reference/error-codes', 'reference/platform-differences', 'reference/known-limitations',
         'reference/migrating', 'reference/glossary', 'reference/changelog' ] },
       { label: 'Help', items: ['help/troubleshooting', 'help/faq'] },
+      { label: 'AI Assistant', items: ['assistant/replace-the-ui', 'assistant/build-your-own-server'] },
     ],
   }),
 ];

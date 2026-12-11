@@ -1,6 +1,6 @@
 {
   "name": "capacitor-shopify-checkout-kit",
-  "version": "0.2.0",
+  "version": "0.3.0-beta.0",
   "description": "Capacitor plugin for Shopify Checkout Kit v4: present Shopify checkout natively on iOS and Android",
   "main": "dist/plugin.cjs.js",
   "module": "dist/esm/index.js",
@@ -59,14 +59,22 @@
     "clean": "rimraf ./dist",
     "docgen": "docgen --api ShopifyCheckoutKitPlugin --output-readme README.md --output-json dist/docs.json",
     "build": "npm run clean && npm run docgen && tsc && rollup -c rollup.config.mjs",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "npm run typecheck && vitest run --coverage",
     "prepublishOnly": "npm run build"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.0.0",
     "@capacitor/core": "^9.0.0",
     "@capacitor/docgen": "^0.3.1",
+    "@capacitor/ios": "^9.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.0.1",
     "rimraf": "^6.1.0",
     "rollup": "^4.53.2",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@capacitor/core": ">=8.0.0"

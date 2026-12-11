@@ -48,7 +48,11 @@ actor CustomerAccount {
     /// Receives value-free diagnostics (today only "session not persisted"); defaults to `CustomerLog`.
     private let log: @Sendable (String) -> Void
     /// The current session, mirrored to `store` (memory only when the store refused the write).
-    private(set) var stored: StoredCustomerSession?
+    private(set) var stored: StoredCustomerSession? {
+        didSet { customerIDMirror.set(stored?.customer.id) }
+    }
+    /// `stored`'s customer ID, readable without `await` (see `signedInCustomerID`).
+    nonisolated private let customerIDMirror = LockedString()
     /// Bumped by every `save` and `clear`. A request that started under an older value must not touch the session.
     private(set) var generation: UInt64 = 0
     /// Set by `retire()`; see "Retirement" in the type comment. Lives outside the actor's isolation so that
@@ -79,11 +83,17 @@ actor CustomerAccount {
         if let data = store.load(config.storageKey) {
             if let session = try? JSONDecoder().decode(StoredCustomerSession.self, from: data) {
                 stored = session
+                // Property observers do not run in an initializer.
+                customerIDMirror.set(session.customer.id)
             } else {
                 store.delete(config.storageKey)
             }
         }
     }
+
+    /// ID of the signed-in customer, or nil when nobody is signed in or this account is retired. Synchronous, so
+    /// `presentCart` can check it on the main thread just before presenting.
+    nonisolated var signedInCustomerID: String? { retired ? nil : customerIDMirror.value }
 
     /// The session in the `CustomerSession` shape of `definitions.ts`.
     func sessionPayload() -> [String: Any] {
@@ -382,18 +392,4 @@ actor CustomerAccount {
         clear()
         onExpired()
     }
-}
-
-/// A flag that is set once and read from any thread; see `CustomerAccount.retire`.
-final class RetiredFlag: @unchecked Sendable {
-    /// Guards `value`.
-    private let lock = NSLock()
-    /// Whether `set` was called.
-    private var value = false
-
-    /// Whether `set` was called.
-    var isSet: Bool { lock.withLock { value } }
-
-    /// Sets the flag for good.
-    func set() { lock.withLock { value = true } }
 }

@@ -1,0 +1,65 @@
+{
+  "products": [
+    {
+      "productId": 8206745534599,
+      "handle": "the-hidden-snowboard",
+      "title": "The Hidden Snowboard",
+      "url": "https://test-store-sample.myshopify.com/products/the-hidden-snowboard",
+      "image": "https://cdn.shopify.com/s/files/1/0685/0779/5591/files/Main_c8ff0b5d-c712-429a-be00-b29bd55cbc9d.jpg?v=1757543692",
+      "price": "749.95",
+      "priceVaries": false,
+      "compareAtPrice": null,
+      "available": true
+    },
+    {
+      "productId": 8206750285959,
+      "handle": "red-snowboard",
+      "title": "Red Snowboard",
+      "url": "https://test-store-sample.myshopify.com/products/red-snowboard",
+      "image": null,
+      "price": "100.00",
+      "priceVaries": false,
+      "compareAtPrice": null,
+      "available": true
+    },
+    {
+      "productId": 8206745927815,
+      "handle": "the-multi-managed-snowboard",
+      "title": "The Multi-managed Snowboard",
+      "url": "https://test-store-sample.myshopify.com/products/the-multi-managed-snowboard",
+      "image": "https://cdn.shopify.com/s/files/1/0685/0779/5591/files/Main_9129b69a-0c7b-4f66-b6cf-c4222f18028a.jpg?v=1757543693",
+      "price": "629.95",
+      "priceVaries": false,
+      "compareAtPrice": null,
+      "available": true
+    }
+  ],
+  "rows": [
+    {
+      "key": "stock",
+      "label": "Availability",
+      "cells": [
+        {
+          "values": [
+            "In stock"
+          ],
+          "tone": "good"
+        },
+        {
+          "values": [
+            "In stock"
+          ],
+          "tone": "good"
+        },
+        {
+          "values": [
+            "In stock"
+          ],
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "recommended": null,
+  "bestFor": {}
+}

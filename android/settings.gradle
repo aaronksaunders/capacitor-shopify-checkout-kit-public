@@ -1,0 +1,4 @@
+// Standalone build of the plugin (JVM tests, lint): resolves Capacitor from the root node_modules.
+// Apps do not use this file; `npx cap sync` includes the plugin in their own settings.
+include ':capacitor-android'
+project(':capacitor-android').projectDir = new File('../node_modules/@capacitor/android/capacitor')

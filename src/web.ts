@@ -1,10 +1,14 @@
 import { WebPlugin } from '@capacitor/core';
 
 import type {
+  CartLineInput,
   CheckoutConfiguration,
   ConfigureOptions,
   GeolocationResponseOptions,
   PreloadOptions,
+  PresentCartOptions,
+  PresentCartRejectCode,
+  PresentCartResult,
   PresentOptions,
   PresentResult,
   PendingCheckoutResult,
@@ -56,10 +60,67 @@ export function assertCheckoutUrl(url: unknown): asserts url is string {
   }
 }
 
+/** Storefront API version used when `configureStorefront` is given none; the same default as iOS and Android. */
+const DEFAULT_API_VERSION = '2026-10';
+
+/** The only `merchandiseId` form `presentCart` accepts. */
+const VARIANT_GID = /^gid:\/\/shopify\/ProductVariant\/\d+$/;
+
+/** Largest `quantity` `presentCart` accepts: the largest GraphQL `Int`, which is what Shopify takes. */
+const MAX_QUANTITY = 2147483647;
+
+/**
+ * The Storefront API mutation `presentCart` creates the cart with. `totalQuantity` and `warnings` are
+ * how missing stock shows: Shopify leaves `userErrors` empty and returns a cart holding fewer units
+ * than asked for, or none.
+ */
+const CART_CREATE_MUTATION =
+  'mutation($input: CartInput!) { cartCreate(input: $input) { cart { id checkoutUrl totalQuantity } userErrors { field message code } warnings { code message } } }';
+
+/** The `cartCreate` reply, as far as it is read. Every field may be missing in a bad reply. */
+interface CartCreateReply {
+  /** Absent or null when the request as a whole failed. */
+  data?: {
+    cartCreate?: {
+      cart?: { id?: unknown; checkoutUrl?: unknown; totalQuantity?: unknown } | null;
+      userErrors?: { message?: string }[];
+      warnings?: { message?: string }[];
+    } | null;
+  } | null;
+  /** GraphQL errors; any means the request failed. */
+  errors?: { message?: string }[];
+}
+
+/** Builds an `Error` carrying one of the `presentCart` / `configureStorefront` reject codes. */
+function rejection(code: PresentCartRejectCode, message: string): Error {
+  return Object.assign(new Error(message), { code });
+}
+
+/**
+ * Returns the lines to send, holding only `merchandiseId` and `quantity`. Throws `INVALID_OPTIONS`
+ * unless `lines` is a non-empty array and every line is valid (see `CartLineInput`).
+ */
+function cartLines(lines: unknown): CartLineInput[] {
+  if (!Array.isArray(lines) || lines.length === 0) {
+    throw rejection('INVALID_OPTIONS', '`lines` must be a non-empty array.');
+  }
+  return lines.map((line: Partial<CartLineInput> | null | undefined) => {
+    const { merchandiseId, quantity } = line ?? {};
+    if (typeof merchandiseId !== 'string' || !VARIANT_GID.test(merchandiseId)) {
+      throw rejection('INVALID_OPTIONS', '`merchandiseId` must be gid://shopify/ProductVariant/<digits>.');
+    }
+    if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+      throw rejection('INVALID_OPTIONS', `\`quantity\` must be a whole number from 1 to ${MAX_QUANTITY}.`);
+    }
+    return { merchandiseId, quantity };
+  });
+}
+
 /**
  * Web fallback, not web checkout support: it exists so code shared with a native app runs in a
  * browser. There is no native sheet on the web, so `present` navigates the page to the checkout URL
  * (the buyer leaves the app, no checkout events are emitted and nothing returns the buyer).
+ * `presentCart` does create the cart (a Storefront API request from the browser) before navigating.
  * Configuration is kept in memory so `getConfiguration` round-trips.
  */
 export class ShopifyCheckoutKitWeb extends WebPlugin implements ShopifyCheckoutKitPlugin {
@@ -75,6 +136,9 @@ export class ShopifyCheckoutKitWeb extends WebPlugin implements ShopifyCheckoutK
     allowedMessageOrigins: [],
     sdkVersion: 'web',
   };
+
+  /** Settings from the last successful `configureStorefront`, used by `presentCart`; lost on reload. */
+  private storefront?: Required<StorefrontOptions>;
 
   /**
    * Records the given options and resolves with the result; omitted keys keep their value. Colors are
@@ -145,9 +209,94 @@ export class ShopifyCheckoutKitWeb extends WebPlugin implements ShopifyCheckoutK
     // Android only.
   }
 
-  /** Does nothing: the web cannot track checkout outcomes (see `checkPendingCheckout`). */
-  async configureStorefront(_options: StorefrontOptions): Promise<void> {
-    return;
+  /**
+   * Keeps the settings, trimmed, in memory for `presentCart`; `apiVersion` defaults to `2026-10`.
+   * Makes no request. Rejects `INVALID_OPTIONS`, keeping the earlier settings, when the domain or
+   * token is missing or blank, or the domain contains `/` or `:` (a scheme, path or port).
+   */
+  async configureStorefront(options: StorefrontOptions): Promise<void> {
+    /** `value` trimmed, or `''` when it is not a string. */
+    const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+    const storeDomain = text(options?.storeDomain);
+    const storefrontAccessToken = text(options?.storefrontAccessToken);
+    if (!storeDomain || /[/:]/.test(storeDomain) || !storefrontAccessToken) {
+      throw rejection('INVALID_OPTIONS', 'storeDomain (host only) and storefrontAccessToken are required.');
+    }
+    const apiVersion = text(options.apiVersion) || DEFAULT_API_VERSION;
+    this.storefront = { storeDomain, storefrontAccessToken, apiVersion };
+  }
+
+  /**
+   * Creates a cart, then navigates to its checkout as `present` does; see
+   * `ShopifyCheckoutKitPlugin.presentCart`. On the web a customer is never attached
+   * (`attachCustomer` is ignored, `customerAttached` is `false`), `linkAction` has no effect and
+   * `presented` is always `true`. Rejects `INVALID_OPTIONS`, `NOT_CONFIGURED`, `REQUEST_FAILED`,
+   * `CART_UPDATE_FAILED`, or `INVALID_URL` when the cart's checkout URL is not https.
+   */
+  async presentCart(options: PresentCartOptions): Promise<PresentCartResult> {
+    const lines = cartLines(options?.lines);
+    const { cartId, checkoutUrl } = await this.createCart(lines);
+    const { presented } = await this.present({ url: checkoutUrl, linkAction: options.linkAction });
+    return { presented, cartId, checkoutUrl, customerAttached: false };
+  }
+
+  /**
+   * Runs `cartCreate` with the configured Storefront settings. Throws `NOT_CONFIGURED` (without a
+   * request), `REQUEST_FAILED` (network, non-2xx, GraphQL `errors`, unreadable body) or
+   * `CART_UPDATE_FAILED` (`userErrors`; no cart, cart `id` or `checkoutUrl`; or a cart whose
+   * `totalQuantity` is 0, with the messages of `warnings`). A cart with only some of the units is
+   * returned as it is.
+   */
+  private async createCart(lines: CartLineInput[]): Promise<{ cartId: string; checkoutUrl: string }> {
+    if (!this.storefront) {
+      throw rejection('NOT_CONFIGURED', 'Call configureStorefront first.');
+    }
+    const { storeDomain, storefrontAccessToken, apiVersion } = this.storefront;
+    let reply: CartCreateReply | null;
+    try {
+      const response = await this.fetchStorefront(`https://${storeDomain}/api/${apiVersion}/graphql.json`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-Shopify-Storefront-Access-Token': storefrontAccessToken,
+        },
+        body: JSON.stringify({ query: CART_CREATE_MUTATION, variables: { input: { lines } } }),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      reply = await response.json();
+    } catch (error) {
+      throw rejection('REQUEST_FAILED', `cartCreate failed: ${(error as Error).message}`);
+    }
+    if (reply?.errors?.length) {
+      throw rejection('REQUEST_FAILED', `GraphQL error: ${reply.errors.map((e) => e.message).join('; ')}`);
+    }
+    if (!reply?.data) {
+      throw rejection('REQUEST_FAILED', 'cartCreate returned no data.');
+    }
+    const payload = reply.data.cartCreate;
+    if (payload?.userErrors?.length) {
+      throw rejection('CART_UPDATE_FAILED', payload.userErrors.map((e) => e.message).join('; '));
+    }
+    const { id, checkoutUrl, totalQuantity } = payload?.cart ?? {};
+    if (typeof id !== 'string' || !id || typeof checkoutUrl !== 'string' || !checkoutUrl) {
+      throw rejection('CART_UPDATE_FAILED', 'cartCreate returned no cart with an id and checkoutUrl.');
+    }
+    if (totalQuantity === 0) {
+      const reasons = payload?.warnings?.map((w) => w.message).join('; ');
+      throw rejection('CART_UPDATE_FAILED', reasons || 'cartCreate returned an empty cart.');
+    }
+    return { cartId: id, checkoutUrl };
+  }
+
+  /**
+   * Sends one Storefront API request; `fetch` by default. Protected so tests can replace it, like
+   * `navigate`.
+   */
+  protected fetchStorefront(url: string, init: RequestInit): Promise<Response> {
+    return fetch(url, init);
   }
 
   /**

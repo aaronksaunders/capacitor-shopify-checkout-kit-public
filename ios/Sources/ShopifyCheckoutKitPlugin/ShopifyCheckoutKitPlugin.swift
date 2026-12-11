@@ -21,6 +21,7 @@ public class ShopifyCheckoutKitPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "preload", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clearPreload", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "present", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "presentCart", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "dismiss", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "respondToGeolocationRequest", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "configureStorefront", returnType: CAPPluginReturnPromise),
@@ -111,17 +112,77 @@ public class ShopifyCheckoutKitPlugin: CAPPlugin, CAPBridgedPlugin {
         let cartId = call.getString("cartId").flatMap { $0.isEmpty ? nil : $0 }
 
         onMain { [self] in
-            switch self.presentation.present(url, linkAction: linkAction) {
-            case .presented:
-                if let cartId { self.pendingCheckout.began(cartId: cartId, storeDomain: self.currentStorefront()?.storeDomain) }
-                call.resolve(["presented": true])
-            case .alreadyPresented:
-                call.resolve(["presented": false])
-            case .noViewController:
-                call.reject("No view controller is available to present checkout.", "NO_VIEW_CONTROLLER")
-            case .failed:
-                call.reject("Checkout could not be presented.", "PRESENTATION_FAILED")
+            let pending = cartId.map { (cartId: $0, storeDomain: self.currentStorefront()?.storeDomain) }
+            self.show(url, linkAction: linkAction, pending: pending, call: call) { ["presented": $0] }
+        }
+    }
+
+    /// Creates a cart and presents its checkout. Contract: `presentCart` in `src/definitions.ts`.
+    ///
+    /// The cart is prepared off the main thread by `CartCheckout` (rejects `INVALID_OPTIONS`, `NOT_CONFIGURED`,
+    /// `REQUEST_FAILED`, `CART_UPDATE_FAILED`), with the settings read when the call arrives; it does not wait for
+    /// other customer calls (Android queues it behind them). The customer is attached only when customer accounts
+    /// are configured for the same store domain as the cart (`CartCheckout.attachesCustomer`). On the main thread,
+    /// an attached cart is presented only while that customer is still signed in, else this rejects `NOT_SIGNED_IN`
+    /// (`PreparedCartCheckout.presentIfStillSignedIn`). Presents like `present`, with the same reject codes,
+    /// resolving `PresentCartResult`; a presented cart replaces the pending checkout record, tagged with the domain
+    /// it was created on. Rejects `PRESENTATION_FAILED` if the plugin is gone by the time the cart is ready.
+    @objc func presentCart(_ call: CAPPluginCall) {
+        let options = call.options as? [String: Any] ?? [:]
+        let config = currentStorefront()
+        let account = accountLock.withLock { customerAccountStorage }.flatMap { account in
+            CartCheckout.attachesCustomer(accountDomain: account.config.storeDomain, cartDomain: config?.storeDomain)
+                ? account : nil
+        }
+        let checkout = CartCheckout(
+            http: URLSessionCustomerHTTP(),
+            attach: account.map { account in { try await account.attach(cartId: $0) } },
+            signedInCustomerID: { account?.signedInCustomerID })
+        Task { [weak self] in
+            do {
+                let prepared = try await checkout.prepare(options: options, config: config)
+                guard let url = CheckoutKitMapping.checkoutURL(prepared.checkoutUrl) else {
+                    call.reject(CheckoutKitMapping.invalidURLMessage, "INVALID_URL")
+                    return
+                }
+                guard let self else {
+                    // Without the plugin nothing can present; the promise must still settle.
+                    call.reject("Checkout could not be presented.", "PRESENTATION_FAILED")
+                    return
+                }
+                self.onMain {
+                    prepared.presentIfStillSignedIn(
+                        account?.signedInCustomerID,
+                        removeCustomer: { cartId in Task { await account?.removeCustomer(fromCart: cartId) } },
+                        reject: { Self.reject(call, $0) },
+                        present: {
+                            self.show(url, linkAction: CheckoutKitMapping.linkAction(prepared.linkAction),
+                                      pending: (prepared.cartId, config?.storeDomain), call: call,
+                                      result: prepared.result(presented:))
+                        })
+                }
+            } catch {
+                Self.reject(call, error)
             }
+        }
+    }
+
+    /// The presentation step shared by `present` and `presentCart`: presents `url` and settles `call`, resolving
+    /// with `result(presented)` or rejecting `NO_VIEW_CONTROLLER` or `PRESENTATION_FAILED`. Only a presented
+    /// checkout is recorded as pending: `pending` is its cart and the store domain to tag it with, or nil.
+    @MainActor
+    private func show(_ url: URL, linkAction: CheckoutLinkAction, pending: (cartId: String, storeDomain: String?)?,
+                      call: CAPPluginCall, result: (Bool) -> [String: Any]) {
+        switch presentation.present(url, linkAction: linkAction) {
+        case .presented:
+            if let pending { pendingCheckout.began(cartId: pending.cartId, storeDomain: pending.storeDomain) }
+            call.resolve(result(true))
+        case .alreadyPresented:
+            call.resolve(result(false))
+        case .noViewController:
+            call.reject("No view controller is available to present checkout.", "NO_VIEW_CONTROLLER")
+        case .failed:
+            call.reject("Checkout could not be presented.", "PRESENTATION_FAILED")
         }
     }
 
@@ -143,7 +204,7 @@ public class ShopifyCheckoutKitPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // MARK: - Pending checkout
 
-    /// Stores the Storefront API settings `checkPendingCheckout` uses and resolves. Rejects `INVALID_OPTIONS`.
+    /// Stores the Storefront API settings `checkPendingCheckout` and `presentCart` use and resolves. Rejects `INVALID_OPTIONS`.
     @objc func configureStorefront(_ call: CAPPluginCall) {
         switch StorefrontConfig.parse(call.options as? [String: Any] ?? [:]) {
         case .failure(let failure):

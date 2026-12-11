@@ -6,13 +6,12 @@ Follow these sections in order the first time:
 
 1. [Before you start](#before-you-start): store, token, product, test payments.
 2. [Create a cart](#create-a-cart).
-3. [Present checkout](#present-checkout).
+3. [Present checkout](#present-checkout). Or do both in one call with [`presentCart`](#buy-now-with-presentcart).
 4. [Run it on a device](#run-it-on-a-device).
 5. [A complete example](#a-complete-example): one file you can copy.
 6. Optional: [customer sign-in](#customer-sign-in): store and app setup, then sign in, attach the customer to the cart, check out and sign out.
 
-The rest is reference: [the event lifecycle](#the-event-lifecycle), [preloading](#preloading), [appearance and theming](#appearance-and-theming), [links](#links-inside-checkout), [wallets](#wallets-in-checkout), [location requests](#location-requests), [closing checkout from code](#close-checkout-from-code), [error handling](#error-handling), [reading checkout data](#reading-checkout-data), [the web fallback](#the-web-fallback), [testing your integration](#testing-your-integration), [troubleshooting](#troubleshooting), the [FAQ](#faq) and a [glossary](#glossary). 
-
+The rest is reference: [the event lifecycle](#the-event-lifecycle), [preloading](#preloading), [appearance and theming](#appearance-and-theming), [links](#links-inside-checkout), [wallets](#wallets-in-checkout), [location requests](#location-requests), [closing checkout from code](#close-checkout-from-code), [error handling](#error-handling), [reading checkout data](#reading-checkout-data), [the web fallback](#the-web-fallback), [testing your integration](#testing-your-integration), [troubleshooting](#troubleshooting), the [FAQ](#faq) and a [glossary](#glossary). Material for plugin contributors and for migrating from v3 is [at the end](#for-plugin-contributors).
 ## Before you start
 
 You need a Shopify store, a public Storefront API token, a product variant ID and a way to pay without a real card. Terms are explained in the [Glossary](#glossary).
@@ -81,7 +80,7 @@ To finish a checkout without a real card, turn on Shopify's test payment gateway
 
 ## Create a cart
 
-Checkout Kit does not create carts. Create one with the Storefront API `cartCreate` mutation and pass its `checkoutUrl` to the plugin.
+Checkout Kit does not create carts. Create one with the Storefront API `cartCreate` mutation and pass its `checkoutUrl` to the plugin. If you only need a "Buy now" button, [`presentCart`](#buy-now-with-presentcart) creates the cart for you.
 
 ```ts
 /** A Storefront API cart: its ID and the URL to present. */
@@ -121,6 +120,7 @@ Notes:
 - `checkoutUrl` is an `https://` URL. The plugin rejects any other URL with `INVALID_URL`.
 - Keep the cart `id` if you want to add lines later with `cartLinesAdd`, then use the `checkoutUrl` that mutation returns.
 - A cart can be checked out once. After `checkoutComplete`, create a new cart.
+- The sample app's Storefront client is in [`example-app/src/storefront.ts`](../example-app/src/storefront.ts).
 
 ## Present checkout
 
@@ -157,13 +157,60 @@ else window.addEventListener('load', () => void initCheckout(), { once: true });
 
 `addListener` returns a handle. Call `handle.remove()` when you no longer need a listener, or `ShopifyCheckoutKit.removeAllListeners()` to remove them all.
 
+### Buy now with `presentCart`
+
+If you do not keep a cart of your own, for example for a "Buy now" button, `presentCart` creates one and presents its checkout in one call. Call `configureStorefront` once at start-up (or `configureCustomerAccounts`, which carries the same settings), and add your listeners as above.
+
+```ts
+import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
+import type { PresentCartRejectCode } from 'capacitor-shopify-checkout-kit';
+
+/** Once at start-up. */
+export async function setUpBuyNow(): Promise<void> {
+  await ShopifyCheckoutKit.configureStorefront({
+    storeDomain: '{your-store}.myshopify.com',
+    storefrontAccessToken: 'your-public-storefront-token',
+  });
+}
+
+/** From a "Buy now" button. Disable the button until this settles. */
+export async function buyNow(variantId: string): Promise<void> {
+  try {
+    const { presented, cartId, customerAttached } = await ShopifyCheckoutKit.presentCart({
+      lines: [{ merchandiseId: variantId, quantity: 1 }],
+    });
+    console.log({ presented, cartId, customerAttached });
+  } catch (error) {
+    const code = (error as { code?: PresentCartRejectCode }).code;
+    if (code === 'REQUEST_FAILED') alert('Check your connection and try again.');
+    else if (code === 'CART_UPDATE_FAILED') alert('This item cannot be bought right now.');
+    else throw error;
+  }
+}
+```
+
+What to know:
+
+- `merchandiseId` is a [variant GID](#2-find-a-product-variant-id) and `quantity` a whole number from 1 to 2147483647. Anything else rejects `INVALID_OPTIONS` before any request.
+- A signed-in customer is attached to the cart, so checkout opens prefilled. Pass `attachCustomer: false` to turn that off. It also needs `configureCustomerAccounts` to name the same store domain as the cart (ignoring case); the customer's token is never sent to another store. If attaching fails for any reason, checkout still opens, anonymously, with `customerAttached: false`. It uses a second, new cart (and its `cartId`), because the first one may carry the customer even though attaching failed. If creating that cart fails, the call rejects. A signed-out buyer in an app that configures customer accounts takes this path too.
+- If the customer signs out after being attached but before checkout appears, nothing is presented and the call rejects `NOT_SIGNED_IN`; see [Customer sign-in](#sign-in-attach-check-out-sign-out).
+- On Android `presentCart` waits for customer account calls made before it, such as `getCustomerOrders`, because they run one at a time. On iOS it does not.
+- If nothing you asked for is in stock, the call rejects `CART_UPDATE_FAILED` with Shopify's reason and no checkout opens. If only some of it is, checkout opens with what is available and the result does not say what is missing, so check availability first if that matters.
+- The cart is recorded for [`checkPendingCheckout`](#orders-whose-checkoutcomplete-was-lost) when it is presented, so you do not pass a `cartId` yourself.
+- `presented: false` means a checkout was already open. The new cart exists but was not shown or recorded.
+- **Every call creates a new cart**, so a double tap creates two. Disable the button while the call is pending.
+- A rejection carries no `cartId`, even when the cart was created and presenting it failed (`INVALID_URL`, `NO_VIEW_CONTROLLER`, `NO_ACTIVITY` or `PRESENTATION_FAILED`).
+- In a browser it creates the cart and navigates the page to checkout, without a customer or events; see [The web fallback](#the-web-fallback).
+
+All reject codes are in the [API reference](../README.md#presentcart).
+
 ### Add listeners after the page has loaded
 
 On Android, Capacitor's bridge removes every plugin's listeners when the page starts loading: `BridgeWebViewClient.onPageStarted` calls `Bridge.reset()`, which calls `removeAllListeners()` on every plugin since [ionic-team/capacitor#7962](https://github.com/ionic-team/capacitor/pull/7962). `onPageStarted` can arrive after your early scripts have already called `addListener`. Then all listeners are gone, no checkout event reaches your code, and Logcat shows `No listeners found for event checkoutDismiss`.
 
 We saw this in about 1 in 5 Android runs, on an API 33 emulator with Android System WebView 109. It affects every Capacitor plugin and is not fixed in this one. Use one of these two patterns.
 
-Add listeners after the window `load` event:
+Add listeners after the window `load` event, as the sample app does in `example-app/src/main.ts`:
 
 ```ts
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
@@ -653,7 +700,7 @@ Your app then shows no confirmation and keeps a cart that has already been order
 2. `checkPendingCheckout()` asks the Storefront API whether the recorded cart still exists. Shopify deletes a cart when its order is created, so `status: 'ordered'` means an order was placed. It reports each order once.
 3. Call it after a `checkoutDismiss` with no `checkoutComplete`, and when the app starts or returns to the foreground. If it says `open` right after the sheet closed, the payment may still be processing: check again a few seconds later.
 
-The plugin needs the Storefront API settings for the lookup. Call `configureStorefront` once, unless you already call `configureCustomerAccounts`, which carries the same settings. Records older than 24 hours are dropped unchecked, because a cart also disappears when it expires. The record also notes the store configured when the checkout was presented. If your app then switches to another store, the check reports `unknown` without a request, because the other store would report the cart as missing. Records saved by older builds of the plugin have no store and are checked as before. On the web `checkPendingCheckout` always resolves `{ status: 'none' }`.
+[`presentCart`](#buy-now-with-presentcart) records its cart this way by itself. The plugin needs the Storefront API settings for the lookup. Call `configureStorefront` once, unless you already call `configureCustomerAccounts`, which carries the same settings. Records older than 24 hours are dropped unchecked, because a cart also disappears when it expires. The record also notes the store configured when the checkout was presented. If your app then switches to another store, the check reports `unknown` without a request, because the other store would report the cart as missing. Records saved by older builds of the plugin have no store and are checked as before. On the web `checkPendingCheckout` always resolves `{ status: 'none' }`.
 
 ```ts
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
@@ -680,8 +727,7 @@ export async function findLostOrder(): Promise<void> {
 }
 ```
 
-
-
+The sample app does this in `demo-app/src/checkout/pendingOrder.ts`.
 ## Preloading
 
 `preload` loads checkout in the background, so `present` opens faster. Call it when the buyer is likely to check out, for example when the cart screen appears. Preloading costs network and server work, so do not preload on every screen.
@@ -788,9 +834,10 @@ What to know:
 - **Prefill the sign-in page.** `signInCustomer({ loginHint, locale })` takes the customer's email, which Shopify puts in the email field, and a language tag such as `fr` or `fr-CA` for the page's language. Both are optional and only hints: Shopify can ignore them, and the customer can still change the email. A `loginHint` without an `@`, with whitespace anywhere in it, not a string, or longer than 254 characters, or a `locale` that is not a language tag, rejects `INVALID_OPTIONS` before any page opens; blank counts as absent. Use `loginHint` for "sign in again as ..." after `SESSION_EXPIRED` and when you already know the email from your own account system.
 - **Where the page appears.** By default (`presentation: 'embedded'`) the sign-in page opens in a web view inside the app, so the customer never leaves it; it shares no cookies with the browser, so a customer signed in to Shopify there signs in again, and some third-party sign-in providers refuse embedded web views. **`presentation: 'system'`** uses the system browser session instead: `ASWebAuthenticationSession` on iOS; on Android an Auth Tab when the browser supports one, otherwise a Custom Tab. A customer already signed in to Shopify in that browser goes straight through, but the app hands over to the browser while they do. On Android, Auth Tab needs a browser that supports it, such as Chrome 137 or later; the plugin's manifest already declares the Custom Tabs `<queries>` entry needed to find it.
 - **Sign-out with `cartId`** removes the customer from that cart and also removes the cart's delivery addresses, because attaching copies the customer's saved address onto the cart and removing the customer leaves it there. It then ends the session at Shopify (so the next system sign-in asks for an email again), deletes the stored session, removes the in-app sign-in page's cookies (so the next in-app sign-in asks for an email even if the logout request failed offline) and clears the preloaded checkout, which may have been loaded with the customer's details. Carts you do not pass keep the customer. A sign-in or refresh still in flight cannot bring the session back. An `attachCustomerToCart` still in flight is handled too: Android runs it before the sign-out, and on iOS an attach that succeeds late removes the customer again and rejects `NOT_SIGNED_IN`. If it rejects `REQUEST_FAILED` instead, call `signOutCustomer({ cartId })` again, because Shopify may have attached the customer anyway.
+- **Sign-out during `presentCart`** needs nothing from you. Just before presenting an attached cart it checks that the same customer is still signed in. If not, it presents and records nothing, tries to remove the customer from that cart and rejects `NOT_SIGNED_IN`. When attaching itself failed, it presents a new anonymous cart instead.
 - **`customerSessionChange`** fires with `signedIn`, `signedOut` or `expired`. `expired` means Shopify refused the refresh token with HTTP 400 or 401 (for example after the customer signed out on another device); the session is deleted and `attachCustomerToCart` rejects `SESSION_EXPIRED`. Any other refresh failure (offline, 408, 429, 5xx) rejects `REQUEST_FAILED` and keeps the session, so try again later.
 - **If the device cannot store the session** (a Keychain or Keystore failure), sign-in still succeeds and the customer stays signed in until the app restarts; the plugin never crashes on a storage error. On Android an unexpected native error in any customer method rejects `REQUEST_FAILED` instead of crashing the app.
-- **Errors** reject with a `code`: `INVALID_OPTIONS`, `NOT_CONFIGURED`, `NOT_SIGNED_IN`, `SIGN_IN_CANCELLED`, `SIGN_IN_FAILED`, `SESSION_EXPIRED`, `REQUEST_FAILED`, `CART_UPDATE_FAILED`, `NO_VIEW_CONTROLLER` (iOS), `NO_ACTIVITY` (Android) or `UNIMPLEMENTED` (web); each method's entry in the [API reference](../README.md#configurecustomeraccounts) says which. If attaching fails, presenting the cart's own URL still gives a working guest checkout.
+- **Errors** reject with a `code`: `INVALID_OPTIONS`, `NOT_CONFIGURED`, `NOT_SIGNED_IN`, `SIGN_IN_CANCELLED`, `SIGN_IN_FAILED`, `SESSION_EXPIRED`, `REQUEST_FAILED`, `CART_UPDATE_FAILED`, `NO_VIEW_CONTROLLER` (iOS), `NO_ACTIVITY` (Android) or `UNIMPLEMENTED` (web); each method's entry in the [API reference](../README.md#configurecustomeraccounts) says which. If attaching fails, presenting the cart's own URL does not guarantee a guest checkout: if the reply was lost, Shopify may already have attached the customer to that cart. For a guaranteed guest checkout, create a fresh cart and present its URL.
 - **Web** rejects every customer method with `UNIMPLEMENTED`.
 - **`customer_account_required`.** If a store requires customer accounts, a guest checkout fails with this [`checkoutFail` code](#checkoutfail). Sign the buyer in and present the URL from `attachCustomerToCart`. Not verified against a store that requires accounts.
 
@@ -885,18 +932,16 @@ export async function openOrder(orderId: string) {
 ```
 
 - **Lookup.** `getCustomerOrder` and `getOrderTracking` take exactly one of `orderId` (a `gid://shopify/Order/...` from a list) or `orderNumber` (what the customer sees, with or without `#`). Both or neither rejects `INVALID_OPTIONS`. A number is searched among the customer's own orders and only an exact match counts, so `1042` never returns `#10420`. No match rejects `ORDER_NOT_FOUND`. Only the signed-in customer's orders can be found.
-- **Linking a line back to the product.** Each line carries `productId`, `variantId` and `sku` when the order has them. They are absent for a custom line and after the product or variant was deleted, so a missing `productId` means "cannot link". The IDs are the Storefront API's global IDs: look the handle up with `product(id: $productId) { handle }` (it is `null` when the store no longer sells the product, so show "no longer available" rather than an empty page), and use `variantId` for "Buy again" in `cartLinesAdd`.
-- **What an order carries.** Beyond lines, totals and addresses, `getCustomerOrder` returns what a receipt screen needs: `confirmationNumber` (the code on the confirmation email, also on the list's summaries), `cancelReason` (`customer`, `declined`, `fraud`, `inventory`, `staff` or `other`) on a cancelled order, `refunds` (oldest first, each with `amount`, `createdAt` and the return's name when there is one) with `totalRefunded` (absent when nothing was refunded), `discounts` (`code`, `automatic`, `manual` or `script`, each with its title) and a line's `totalDiscount`, the `shippingMethod` (title and price), the `billingAddress`, `payment` (`status`, `paid`, `outstanding`), `edited` (the order changed after it was placed), `requiresShipping` (`false` for digital goods, so do not show a shipping step) and `returnable` (at least one line can still be returned). Handle `payment.status` values you do not know. The API gives no card brand or last four digits, so a receipt cannot show them.
+- **Linking a line back to the product.** Each line carries `productId`, `variantId` and `sku` when the order has them. They are absent for a custom line and after the product or variant was deleted, so a missing `productId` means "cannot link". The IDs are the Storefront API's global IDs: look the handle up with `product(id: $productId) { handle }` (it is `null` when the store no longer sells the product, so show "no longer available" rather than an empty page), and use `variantId` for "Buy again" in `cartLinesAdd`. The demo app does this from the order detail screen.- **What an order carries.** Beyond lines, totals and addresses, `getCustomerOrder` returns what a receipt screen needs: `confirmationNumber` (the code on the confirmation email, also on the list's summaries), `cancelReason` (`customer`, `declined`, `fraud`, `inventory`, `staff` or `other`) on a cancelled order, `refunds` (oldest first, each with `amount`, `createdAt` and the return's name when there is one) with `totalRefunded` (absent when nothing was refunded), `discounts` (`code`, `automatic`, `manual` or `script`, each with its title) and a line's `totalDiscount`, the `shippingMethod` (title and price), the `billingAddress`, `payment` (`status`, `paid`, `outstanding`), `edited` (the order changed after it was placed), `requiresShipping` (`false` for digital goods, so do not show a shipping step) and `returnable` (at least one line can still be returned). Handle `payment.status` values you do not know. The API gives no card brand or last four digits, so a receipt cannot show them.
 - **Shipment timeline.** Each shipment has `isPickedUp` (a pickup order the customer already collected) and `events`: Shopify's tracking events oldest first, each `{ status, happenedAt }`, at most 20. `status` is one of `labelPurchased`, `labelPrinted`, `readyForPickup`, `pickedUp`, `carrierPickedUp`, `inTransit`, `outForDelivery`, `attemptedDelivery`, `delivered`, `delayed`, `failure`, `confirmed` or `unknown`; show `unknown` as a generic step.
 - **Tracking.** `getOrderTracking` returns the order's `status`, its `statusPageUrl`, its shipments (carrier, tracking number and tracking link from the first tracking entry, and the shipment's `status`) and `estimatedDeliveryAt`, the latest estimate among shipments that are not delivered or failed. It does not fetch line items, so it is the cheaper call.
-- **Shipment status** comes from Shopify's latest shipment event (`delivered`, `inTransit`, `pending`, `failed`); a fulfilment that succeeded but has no event yet counts as `inTransit`. `pending` means a label exists but the carrier has not scanned the parcel; the order can already be `fulfilled` (the merchant marked it shipped), so word it as "waiting for the carrier", not "getting ready to ship". Shipments are oldest first. `estimatedDeliveryAt` is only there when Shopify has one.
+- **Shipment status** comes from Shopify's latest shipment event (`delivered`, `inTransit`, `pending`, `failed`); a fulfilment that succeeded but has no event yet counts as `inTransit`. `pending` means a label exists but the carrier has not scanned the parcel; the order can already be `fulfilled` (the merchant marked it shipped), so word it as "waiting for the carrier", not "getting ready to ship" (the demo does). Shipments are oldest first. `estimatedDeliveryAt` is only there when Shopify has one.
 - **Money** is `{ amount, currencyCode }` with `amount` a decimal string, so floats never round it. Dates are ISO 8601 strings; parse them with `new Date(...)`.
 - **Rate limits.** The Customer Account API throttles per customer (HTTP 429, or a `THROTTLED` error in an HTTP 200 answer). The plugin waits and retries a read twice (the `Retry-After` header up to 10 seconds, else 1 then 2 seconds) before rejecting `REQUEST_FAILED`, so a quick scroll through pages does not fail on a blip. Cart changes are never retried automatically. Keep requests proportional: ask for the page size you show, not 50.
 - **Errors** reject with a `code`: `INVALID_OPTIONS`, `NOT_CONFIGURED`, `NOT_SIGNED_IN`, `SESSION_EXPIRED` (after `customerSessionChange` `expired`), `REQUEST_FAILED`, `ORDER_NOT_FOUND` (the two single-order methods) or `UNIMPLEMENTED` (web). A customer whose session expired must sign in again.
 - **Limits.** A page has at most 50 orders; an order returns at most 50 lines and 20 shipments, and `hasMoreLineItems` / `hasMoreFulfillments` are `true` when there were more, so show "and more" instead of a silently short order (the full order is on `statusPageUrl`). The plugin does not push shipping updates: ask again when the screen opens or the app returns to the foreground.
 
-
-
+The demo app has an Orders screen built on these calls (list, search, sort, load more, and an order detail with the receipt fields, shipment timeline and product links) and a profile card, reached from Settings once someone is signed in.
 ## Appearance and theming
 
 There are two appearances:
@@ -1198,6 +1243,7 @@ export async function trackCheckouts(): Promise<void> {
 **Checkout is not supported in a web app or PWA.** The web implementation exists only so that code shared with your native app runs in a browser, for example during `ionic serve`. In a browser:
 
 - `present` validates the URL and navigates the current page to it. The buyer leaves your app and no checkout events fire.
+- `presentCart` creates the cart from the browser, then navigates the same way. It never attaches a customer. It uses the settings of `configureStorefront`, which are kept in memory and validated as on iOS and Android.
 - `preload` validates the URL and emits `preloadStateChange` with `{ state: 'idle' }`.
 - `configure` and `getConfiguration` keep values in memory. `sdkVersion` is `web`.
 - `dismiss`, `clearPreload` and `respondToGeolocationRequest` do nothing.
@@ -1218,7 +1264,7 @@ export async function checkout(checkoutUrl: string): Promise<void> {
 }
 ```
 
-What was tested on the web: URL validation, configuration and navigation are covered by unit tests. Completing a checkout in a browser is not tested, because it is not supported.
+What was tested on the web: URL validation, configuration and navigation are covered by unit tests, and `npm run smoke:fresh-app` checks them in a real browser (Chrome, headless). Completing a checkout in a browser is not tested, because it is not supported.
 
 ## Testing your integration
 
@@ -1283,6 +1329,19 @@ export function withDevStoreChannel(checkoutUrl: string): string {
 
 With the Checkout Kit versions in the [compatibility table](../README.md#compatibility), this opened checkout on iOS and Android, and a test order completed on both iOS and Android. Shopify does not document it and may change it. Never ship it; remove it for a store without a password. The plugin does not add it for you. The README Quick start and the [complete example](#a-complete-example) put it behind an `isDevStore` flag.
 
+### The sample app
+
+[`example-app/`](../example-app/README.md) is a small app that calls every method and logs every event on screen. To run it:
+
+1. In the repository root, run `npm install`.
+2. In `example-app/`, copy `.env.example` to `.env` and set `VITE_SHOPIFY_STORE_DOMAIN` and `VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN` (the public token only). Without `.env`, you can still paste a checkout URL.
+3. In `example-app/`, run `npm install`, then `npm run sync`.
+4. Run `npx cap run ios` or `npx cap run android`.
+
+On a development store, tick "Dev store password workaround (testing only)" before "Add to cart"; the app then adds `channel=headless-storefronts` to the checkout URL it fills in.
+
+Run `npm run sync` again after changing `.env`, the app or the plugin. The full steps are in [`example-app/README.md`](../example-app/README.md).
+
 ### Test coverage
 
 What has been run end to end against a live store, and what is still open. Items move to the first table as they are checked.
@@ -1290,19 +1349,22 @@ What has been run end to end against a live store, and what is still open. Items
 | Area | Checked on | How |
 | --- | --- | --- |
 | Checkout: present, preload, events, dismiss, test orders | iOS simulator and Android emulator | Shopify's test gateway |
+| `presentCart`: checkout opens | Physical iPhone (order completed), iOS simulator, Android emulator (no order placed) | Live store |
 | Customer sign-in | Physical iOS and Android devices, iOS simulator, Android emulator (API 33) | Emailed one-time code |
 | Attach, prefilled checkout, session after relaunch, sign-out | iOS simulator and Android emulator (API 33) | Also: closing the sign-in page, sign-out offline (Android), "Don't keep activities" |
 | Order list, order detail, `getOrderTracking` | Physical iOS and Android devices, iOS simulator, Android emulator | Live store; fields checked against Customer Account API `2026-10`; mapping unit-tested on both platforms |
 | Sorting by total, search | Android emulator | Live store |
 | `checkPendingCheckout` | iOS (cart that no longer exists); Android unit tests | Storefront API returns the cart before payment and `null` after |
+| Lost order: a real payment whose `checkoutComplete` was lost | iOS simulator | Shopify's test gateway; the app was ended about a second after "Pay now", and on relaunch `checkPendingCheckout` reported `ordered` and the sample app showed "Your order was placed" |
 
 Not yet run against a store:
 
 | Area | Open items |
 | --- | --- |
+| `presentCart` | A physical Android phone; a sold-out or partly stocked variant (unit-tested on web, iOS and Android) |
 | Customer sign-in | `presentation: 'system'` on Android (Auth Tab needs Chrome 137 or later, or Custom Tab); a cart attached more than an hour earlier; Shop and passkey sign-in; store credit, saved cards or B2B pricing for an attached customer |
 | Order history | Lookup by `orderNumber` (including stores with an order-number prefix or suffix); date filters; a second page; orders with refunds, discounts, several tracking events or more lines than one call returns; how soon a new order appears; search on product names |
-| Lost orders | A real payment whose `checkoutComplete` was lost |
+| Lost orders | A real payment whose `checkoutComplete` was lost, on Android |
 | Wallets | Apple Pay and Google Pay through the plugin (coming soon) |
 
 ## Troubleshooting
@@ -1313,8 +1375,7 @@ The store has a storefront password. See [Password-protected development stores]
 
 ### `cart_completed`
 
-The cart was already checked out. A cart can complete only once. Create a new cart after every `checkoutComplete`, and do not reuse its `checkoutUrl`.
-
+The cart was already checked out. A cart can complete only once. Create a new cart after every `checkoutComplete`, and do not reuse its `checkoutUrl`. The sample app clears its URL field after `checkoutComplete` for this reason.
 ### Capacitor 8: minimum version errors at sync or build
 
 `requires minimum platform version 16.0 for the iOS platform, but this target supports 15.0`, `required a higher minimum deployment target` (CocoaPods) or `uses-sdk:minSdkVersion 24 cannot be smaller than version 26 declared in library [:capacitor-shopify-checkout-kit]` mean the app still has Capacitor 8's defaults. Raise the iOS deployment target to 16.0 (and the Podfile platform with CocoaPods) and `minSdkVersion` to 26, then run `npx cap sync` again. See [Capacitor 8](../README.md#capacitor-8).
@@ -1410,6 +1471,32 @@ Yes. `checkoutComplete` carries `checkout.order`: `label` is the human-readable 
 - **Universal Commerce Protocol (UCP)**: the JSON format Checkout Kit uses for checkout data. You only need to know its keys are snake_case.
 - **SPM**: Swift Package Manager, one of the two ways iOS apps get native dependencies. CocoaPods is the other.
 - **Webhooks**: HTTP calls Shopify sends to your server when something happens, such as an order being created.
+
+## For plugin contributors
+
+You do not need this section to use the plugin.
+
+### Maestro flows
+
+[Maestro](https://maestro.dev) is a UI test tool; install it separately. End-to-end flows for the sample app are in [`.maestro/`](../.maestro/README.md). Install the sample app on a simulator or emulator first, and keep the device language English. From `example-app/`:
+
+```bash
+# Without a store
+npm run maestro:ios -- --exclude-tags=needs-checkout-url,needs-store
+
+# With a fresh checkout URL
+npm run maestro:android -- -e CHECKOUT_URL='https://your-dev-store.myshopify.com/cart/c/...'
+```
+
+Completing a purchase is not automated, because it needs a test payment. The table of flows is in [`.maestro/README.md`](../.maestro/README.md).
+
+### Unit tests
+
+| Layer               | Command                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| TypeScript (Vitest) | `npm test`                                                                                                        |
+| iOS (XCTest)        | `xcodebuild test -scheme CapacitorShopifyCheckoutKit -destination 'platform=iOS Simulator,name=<simulator name>'` |
+| Android (JUnit)     | `cd android && ./gradlew test`                                                                                    |
 
 ## Coming from Checkout Sheet Kit v3 or React Native
 

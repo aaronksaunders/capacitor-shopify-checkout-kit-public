@@ -1,0 +1,183 @@
+{
+  "search": {
+    "products": [
+      {
+        "productId": 9000000000001,
+        "title": "Cushioned Dog Harness",
+        "handle": "cushioned-dog-harness",
+        "price": "38.40",
+        "compareAtPrice": "48.00",
+        "available": true,
+        "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Oxford-1.jpg?v=1793992102",
+        "url": "https://pawpine.example.com/products/cushioned-dog-harness",
+        "productType": "",
+        "tags": [
+          "260 Sale '24",
+          "afternoonlight",
+          "blaze",
+          "dog",
+          "export-dropship",
+          "in-bonus-savings",
+          "mint",
+          "size-harness"
+        ],
+        "snippet": "Made-up description used as test data."
+      },
+      {
+        "productId": 9000000000002,
+        "title": "Step-In Dog Harness",
+        "handle": "step-in-dog-harness",
+        "price": "28.00",
+        "compareAtPrice": "35.00",
+        "available": true,
+        "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Limeade-2.jpg?v=1784313778",
+        "url": "https://pawpine.example.com/products/step-in-dog-harness",
+        "productType": "",
+        "tags": [
+          "air collection",
+          "air harness",
+          "dog",
+          "step in"
+        ],
+        "snippet": "Made-up description used as test data."
+      },
+      {
+        "productId": 9000000000003,
+        "title": "Cat Harness & Leash",
+        "handle": "cat-harness-leash-kit",
+        "price": "28.00",
+        "compareAtPrice": "35.00",
+        "available": true,
+        "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Bubblegum-3.jpg?v=1778019487",
+        "url": "https://pawpine.example.com/products/cat-harness-leash-kit",
+        "productType": "",
+        "tags": [
+          "cat",
+          "export-dropship"
+        ],
+        "snippet": "Made-up description used as test data."
+      }
+    ]
+  },
+  "details": {
+    "productId": 9000000000001,
+    "title": "Cushioned Dog Harness",
+    "handle": "cushioned-dog-harness",
+    "url": "https://pawpine.example.com/products/cushioned-dog-harness",
+    "description": "Made-up description used as test data.",
+    "options": [
+      {
+        "name": "Color",
+        "values": [
+          "Oxford",
+          "Cocoa",
+          "Retro",
+          "Bubblegum",
+          "Lilac",
+          "Black",
+          "Navy",
+          "Moonstone",
+          "Spruce"
+        ]
+      },
+      {
+        "name": "Harness Size",
+        "values": [
+          "XS",
+          "S",
+          "M",
+          "L"
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "id": 90000000000004,
+        "title": "Oxford / XS",
+        "price": "38.40",
+        "available": false
+      },
+      {
+        "id": 90000000000005,
+        "title": "Oxford / S",
+        "price": "38.40",
+        "available": true
+      },
+      {
+        "id": 90000000000006,
+        "title": "Oxford / M",
+        "price": "38.40",
+        "available": true
+      },
+      {
+        "id": 90000000000007,
+        "title": "Oxford / L",
+        "price": "38.40",
+        "available": true
+      },
+      {
+        "id": 90000000000008,
+        "title": "Cocoa / XS",
+        "price": "38.40",
+        "available": true
+      },
+      {
+        "id": 90000000000009,
+        "title": "Cocoa / S",
+        "price": "38.40",
+        "available": true
+      },
+      {
+        "id": 90000000000010,
+        "title": "Cocoa / M",
+        "price": "38.40",
+        "available": true
+      },
+      {
+        "id": 90000000000011,
+        "title": "Cocoa / L",
+        "price": "38.40",
+        "available": true
+      },
+      {
+        "id": 90000000000012,
+        "title": "Retro / XS",
+        "price": "38.40",
+        "available": true
+      },
+      {
+        "id": 90000000000013,
+        "title": "Retro / S",
+        "price": "38.40",
+        "available": true
+      }
+    ],
+    "variantsComplete": false,
+    "note": "Only some variants are listed. Call get_product_details again with \"selected\" (option names and values from \"options\") to list the variants of another choice.",
+    "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Oxford-1.jpg?v=1793992102"
+  },
+  "variant": {
+    "productId": 9000000000001,
+    "title": "Cushioned Dog Harness",
+    "handle": "cushioned-dog-harness",
+    "price": "38.40",
+    "compareAtPrice": "48.00",
+    "available": true,
+    "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Oxford-1.jpg?v=1793992102",
+    "url": "https://pawpine.example.com/products/cushioned-dog-harness?variant=90000000000005",
+    "productType": "",
+    "tags": [
+      "260 Sale '24",
+      "afternoonlight",
+      "blaze",
+      "dog",
+      "export-dropship",
+      "in-bonus-savings",
+      "mint",
+      "size-harness"
+    ],
+    "snippet": "",
+    "variantId": 90000000000005,
+    "variantTitle": "Oxford / S"
+  }
+}

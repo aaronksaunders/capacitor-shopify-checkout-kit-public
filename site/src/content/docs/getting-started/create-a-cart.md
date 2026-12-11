@@ -3,7 +3,7 @@ title: "Create a Cart"
 description: "Create a cart with the Storefront API and get its checkoutUrl."
 ---
 
-Checkout Kit does not create carts. Create one with the Storefront API `cartCreate` mutation and pass its `checkoutUrl` to the plugin.
+Checkout Kit does not create carts. Create one with the Storefront API `cartCreate` mutation and pass its `checkoutUrl` to the plugin. If you only need a "Buy now" button, [`presentCart`](/getting-started/present-checkout/#buy-now-with-presentcart) creates the cart for you.
 
 ```ts
 /** A Storefront API cart: its ID and the URL to present. */

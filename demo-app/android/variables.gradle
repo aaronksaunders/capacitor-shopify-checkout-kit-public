@@ -1,0 +1,24 @@
+// SDK levels and library versions for the demo app; the plugin reads these through `rootProject.ext`.
+ext {
+    minSdkVersion = 26
+    compileSdkVersion = 37
+    targetSdkVersion = 37
+    androidxActivityVersion = '1.13.0'
+    androidxAppCompatVersion = '1.8.0'
+    androidxCoordinatorLayoutVersion = '1.3.0'
+    androidxCoreVersion = '1.19.1'
+    androidxFragmentVersion = '1.9.1'
+    coreSplashScreenVersion = '1.2.0'
+    androidxWebkitVersion = '1.17.1'
+    junitVersion = '4.13.2'
+    androidxJunitVersion = '1.3.0'
+    androidxEspressoCoreVersion = '3.7.0'
+    cordovaAndroidVersion = '15.1.0'
+    // Customer sign-in: the plugin's callback scheme is `shop.<this id>.app`. The demo reads its shop ID from the
+    // git-ignored demo-app/.env.local (VITE_SHOPIFY_CA_SHOP_ID); a real app can simply write the number here.
+    shopifyCustomerAccountShopId = {
+        def env = rootProject.file('../.env.local')
+        def match = env.exists() ? (env.text =~ /(?m)^VITE_SHOPIFY_CA_SHOP_ID=(\d+)/) : null
+        match?.find() ? match.group(1) : '0'
+    }()
+}

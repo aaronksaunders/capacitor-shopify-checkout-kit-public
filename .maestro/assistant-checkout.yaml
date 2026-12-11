@@ -1,0 +1,139 @@
+appId: io.github.aaronksaunders.checkoutkitdemo
+name: Demo app AI assistant (search, add to cart, check out from the chat)
+tags:
+  - demo-app
+---
+# Ridgeline demo app (demo-app/), the /assistant screen against a real chat server and store: ask for a
+# snowboard, ask to add "The Complete Snowboard" in Ice, see the cart drawer open, ask to check out,
+# see the native checkout sheet load, close it without paying and find the cart kept. Nothing is bought.
+#
+# Needs: the demo app installed as a test build (VITE_ENABLE_TEST_KNOBS=true) with
+# VITE_ASSISTANT_ENDPOINT and VITE_ASSISTANT_SESSION_URL in demo-app/.env.local, the chat server
+# running (see "AI assistant" in demo-app/README.md), and a store in demo-app/.env that has Shopify's
+# sample products with the "Ice" color of "The Complete Snowboard" in stock. English device language.
+# Runs on iOS and Android; they report the Settings switch and the sheet's close button differently.
+#
+# The replies come from a language model, so the flow asserts only what the app does (cart count,
+# checkout sheet), never what the model says. A model that asks back instead of calling a tool fails
+# the run. The timeouts allow for a local model.
+#
+# Run (from the repository root; folder runs skip it, see config.yaml):
+#   maestro --udid <device> test .maestro/assistant-checkout.yaml
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Product: .*'
+    timeout: 30000
+
+# Testing only: the store is a password-protected development store, so the switch has to be on.
+- tapOn: 'Settings'
+# A tap during Ionic's page transition can be lost on iOS; wait before and after the switch.
+- waitForAnimationToEnd
+# Not a plain tap: clearState has been seen to leave the switch on (iOS simulator), and a tap would
+# then turn it off. On iOS the switch's text is its state, "0" or "1"; Android reports it as checked.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - copyTextFrom: 'Dev store password workaround \(testing only\)'
+      - runFlow:
+          when:
+            true: ${maestro.copiedText == '0'}
+          commands:
+            - tapOn: 'Dev store password workaround \(testing only\)'
+            - waitForAnimationToEnd
+      - copyTextFrom: 'Dev store password workaround \(testing only\)'
+      - assertTrue: ${maestro.copiedText == '1'}
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          when:
+            visible:
+              text: 'Dev store password workaround \(testing only\)'
+              checked: false
+          commands:
+            - tapOn: 'Dev store password workaround \(testing only\)'
+            - waitForAnimationToEnd
+      - assertVisible:
+          text: 'Dev store password workaround \(testing only\)'
+          checked: true
+- tapOn: 'Back'
+- waitForAnimationToEnd
+
+- tapOn: 'Shopping assistant'
+# The input's placeholder is "Ask <store> anything…"; Android puts the input's label before it.
+- extendedWaitUntil:
+    visible: '.*Ask .* anything…'
+    timeout: 20000
+- waitForAnimationToEnd
+
+- tapOn: '.*Ask .* anything…'
+- inputText: 'Find me a snowboard'
+# The keyboard is open here: the composer and Send have to stay above it.
+- waitForAnimationToEnd
+- takeScreenshot: assistant-0-keyboard
+- tapOn: 'Send'
+# While a reply is being written the button reads "Stop"; "Send" is back once it has finished. The
+# typing indicator is no guide: it goes as soon as text starts to arrive.
+- extendedWaitUntil:
+    visible: 'Stop'
+    timeout: 5000
+    optional: true
+- extendedWaitUntil:
+    visible: 'Send'
+    timeout: 180000
+- waitForAnimationToEnd
+- takeScreenshot: assistant-1-search
+
+- tapOn: '.*Ask .* anything…'
+- inputText: 'Add The Complete Snowboard in Ice to my cart'
+- tapOn: 'Send'
+- extendedWaitUntil:
+    visible: 'Items in the assistant.s cart: 1'
+    timeout: 180000
+# The model writes a closing reply after the tool ran; "Send" is back once it has finished.
+- extendedWaitUntil:
+    visible: 'Send'
+    timeout: 180000
+# The drawer opens by itself after an add.
+- assertVisible: 'Your cart'
+- waitForAnimationToEnd
+- takeScreenshot: assistant-2-added
+- tapOn: '×'
+- assertNotVisible: 'Your cart'
+
+- tapOn: '.*Ask .* anything…'
+- inputText: 'Check out now'
+- tapOn: 'Send'
+# The native sheet. Its close button has an id on iOS and a label on Android.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: 'shopify_checkout_kit_close_button'
+          timeout: 180000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: 'Close Checkout'
+          timeout: 180000
+# A checkout that fails (for example on the store's password) also shows the sheet, for a moment, so
+# wait for the page inside it.
+- extendedWaitUntil:
+    visible: '.*(Contact|Delivery|Pay now|Express checkout|Order summary).*'
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: assistant-3-checkout-sheet
+- runFlow: subflows/close-checkout.yaml
+
+# Closed without paying: the assistant's cart is kept.
+- extendedWaitUntil:
+    visible: 'Items in the assistant.s cart: 1'
+    timeout: 20000
+- takeScreenshot: assistant-4-closed

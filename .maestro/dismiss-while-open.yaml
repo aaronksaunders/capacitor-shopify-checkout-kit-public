@@ -1,0 +1,28 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+name: dismiss() while the sheet is open closes it and logs checkoutDismiss
+tags:
+  - needs-checkout-url
+---
+# The sheet must appear within the 3 s before the app dismisses it.
+# Run with: -e CHECKOUT_URL='https://your-dev-store.myshopify.com/cart/c/...'
+- assertTrue: ${typeof CHECKOUT_URL !== 'undefined' && CHECKOUT_URL !== ''}
+- runFlow: subflows/launch.yaml
+- runFlow:
+    file: subflows/enter-url.yaml
+    env:
+      URL: ${CHECKOUT_URL}
+- scrollUntilVisible:
+    element: 'Present, then dismiss after 3 s'
+    centerElement: true
+- tapOn:
+    text: 'Present, then dismiss after 3 s'
+    # The app dismisses after 3 s, so do not spend that waiting for the loading page to settle.
+    waitToSettleTimeoutMs: 100
+- runFlow: subflows/assert-sheet.yaml
+# Nothing is tapped from here on: the app has to close the sheet itself.
+- runFlow: subflows/assert-no-sheet.yaml
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} checkoutDismiss'
+    timeout: 30000
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} dismiss resolved'

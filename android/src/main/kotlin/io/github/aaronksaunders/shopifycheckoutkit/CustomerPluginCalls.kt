@@ -10,8 +10,8 @@ import org.json.JSONObject
 import java.util.concurrent.ExecutorService
 
 /**
- * The customer-account plugin calls that read or write through the Customer Account API, run off Capacitor's
- * plugin thread. [ShopifyCheckoutKitPlugin] keeps the `@PluginMethod` entry points (Capacitor needs them on the
+ * The customer-account plugin calls that read or write through the Customer Account API, and the network half of
+ * `presentCart`, run off Capacitor's plugin thread. [ShopifyCheckoutKitPlugin] keeps the `@PluginMethod` entry points (Capacitor needs them on the
  * plugin class) and hands the work here, so the plugin file stays a thin adapter.
  *
  * Every task runs on [executor], one at a time, inside [runCustomerCall]: an unexpected exception rejects
@@ -29,6 +29,36 @@ internal class CustomerPluginCalls(private val executor: ExecutorService) {
                 call.resolve(JSObject.fromJSONObject(work()))
             }
         }
+    }
+
+    /**
+     * Runs [CartCheckout.prepare] for `presentCart` on the executor and hands the cart to [then], also on the
+     * executor; failures reject through [runCustomerCall].
+     *
+     * [then] is queued as a second task, so customer calls that arrived while the cart was being prepared run first.
+     * Without that a `signOutCustomer` made meanwhile would still be waiting when presentation checks who is
+     * signed in.
+     */
+    fun prepareCart(
+        call: PluginCall,
+        checkout: CartCheckout,
+        config: StorefrontConfig?,
+        then: (PreparedCartCheckout) -> Unit,
+    ) {
+        executor.execute {
+            runCustomerCall(call::reject) {
+                val prepared = checkout.prepare(call.data, config)
+                executor.execute { runCustomerCall(call::reject) { then(prepared) } }
+            }
+        }
+    }
+
+    /**
+     * Removes the customer from [cartId] on the executor, for a cart `presentCart` will not present. Best effort:
+     * nothing is reported, also when the executor was already shut down with the activity.
+     */
+    fun removeCustomer(account: CustomerAccount, cartId: String) {
+        runCatching { executor.execute { runCatching { account.removeCustomer(cartId) } } }
     }
 
     /** Runs one order query (`list`, `detail` or `tracking` of [CustomerOrders]) and resolves with its JSON. */

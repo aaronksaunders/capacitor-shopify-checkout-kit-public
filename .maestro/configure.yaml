@@ -1,0 +1,31 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+name: Configure logs the applied configuration
+---
+# Picks app appearance and dark scheme, taps Configure and asserts the logged result.
+# Run: maestro test .maestro/configure.yaml
+- runFlow: subflows/launch.yaml
+- scrollUntilVisible:
+    element: 'Configure'
+    centerElement: true
+- tapOn: 'Appearance picker'
+- tapOn: 'app'
+# iOS keeps the picker open after a choice on some versions.
+- runFlow:
+    when:
+      visible: 'Done'
+    commands:
+      - tapOn: 'Done'
+- tapOn: 'Color scheme picker'
+- tapOn: 'dark'
+- runFlow:
+    when:
+      visible: 'Done'
+    commands:
+      - tapOn: 'Done'
+- scrollUntilVisible:
+    element: 'Configure'
+- tapOn: 'Configure'
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} configure resolved'
+- scrollUntilVisible:
+    element: '.*"colorScheme": "dark".*'

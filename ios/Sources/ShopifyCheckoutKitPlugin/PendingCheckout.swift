@@ -1,6 +1,6 @@
 import Foundation
 
-/// Storefront API settings used to look up carts. Contract: `StorefrontOptions` in `src/definitions.ts`.
+/// Storefront API settings used to create (`presentCart`) and look up carts. Contract: `StorefrontOptions` in `src/definitions.ts`.
 struct StorefrontConfig: Equatable {
     /// `*.myshopify.com` domain, host only.
     let storeDomain: String
@@ -10,7 +10,7 @@ struct StorefrontConfig: Equatable {
     let apiVersion: String
 
     /// Reads the JavaScript options. Fails `INVALID_OPTIONS` when the domain or token is missing, or the domain
-    /// contains a scheme or path. `apiVersion` defaults to `CustomerAccountConfig.defaultAPIVersion`.
+    /// contains a scheme, path or port. `apiVersion` defaults to `CustomerAccountConfig.defaultAPIVersion`.
     static func parse(_ options: [String: Any]) -> Result<StorefrontConfig, CustomerAuth.Failure> {
         func text(_ key: String) -> String? {
             guard let value = (options[key] as? String)?.trimmingCharacters(in: .whitespaces), !value.isEmpty else {
@@ -29,8 +29,8 @@ struct StorefrontConfig: Equatable {
     }
 }
 
-/// Building `StorefrontConfig` from customer account settings, so `checkPendingCheckout` and `present` can fall back
-/// to `configureCustomerAccounts` when `configureStorefront` was not called.
+/// Building `StorefrontConfig` from customer account settings, so `checkPendingCheckout`, `present` and `presentCart`
+/// can fall back to `configureCustomerAccounts` when `configureStorefront` was not called.
 extension StorefrontConfig {
     /// The Storefront settings carried by a customer account configuration (Android: `StorefrontConfig.from`).
     init(from config: CustomerAccountConfig) {
@@ -79,7 +79,7 @@ struct UserDefaultsPendingCheckoutStore: PendingCheckoutStore {
 ///
 /// `checkoutComplete` can be lost when the app is killed while the buyer approves the payment in another app, or
 /// when the sheet is closed before checkout reports the order (the plugin emits nothing after `checkoutDismiss`).
-/// Closing during "Processing" still delivered it in a test; a real lost order has not been reproduced yet. So `present` with a `cartId` records that cart, a delivered `checkoutComplete` deletes the record,
+/// Closing during "Processing" still delivered it in a test; a real lost order has not been reproduced yet. So `present` with a `cartId`, and `presentCart`, record that cart, a delivered `checkoutComplete` deletes the record,
 /// and `checkPendingCheckout` asks the Storefront API for the recorded cart: Shopify deletes a cart when its order
 /// is created, so a cart that is gone means the order was (almost certainly) placed. A cart also disappears when it
 /// expires, after days of inactivity, so records older than `maxAge` are dropped instead of checked.

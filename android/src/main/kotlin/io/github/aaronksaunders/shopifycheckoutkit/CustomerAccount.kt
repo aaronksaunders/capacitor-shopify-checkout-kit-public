@@ -73,6 +73,12 @@ internal class CustomerAccount(
         }
     }
 
+    /**
+     * ID of the signed-in customer, or `null` when nobody is signed in or this account is retired. Does not take
+     * the lock, so `presentCart` can read it on the main thread without waiting for a request in flight.
+     */
+    val signedInCustomerId: String? get() = if (retired) null else stored?.customer?.id
+
     /** The session in the `CustomerSession` shape of `definitions.ts` (no tokens). */
     fun sessionPayload(): JSONObject = payload(stored)
 
@@ -235,6 +241,10 @@ internal class CustomerAccount(
             ?.let { result.put("customerId", it) }
         return result
     }
+
+    /** Best effort: removes the customer from [cartId]; see [CartBuyerIdentity.removeCustomer]. */
+    @Synchronized
+    fun removeCustomer(cartId: String) = carts.removeCustomer(cartId)
 
     /**
      * Signs out. Deletes the local session first, before any network request, so a slow or failing network

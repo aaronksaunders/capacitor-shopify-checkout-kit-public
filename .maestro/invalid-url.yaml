@@ -1,0 +1,23 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+name: Presenting an invalid URL logs the rejection
+---
+# A URL that is not https is rejected with INVALID_URL and opens no sheet.
+# Run: maestro test .maestro/invalid-url.yaml
+- runFlow: subflows/launch.yaml
+- runFlow:
+    file: subflows/enter-url.yaml
+    env:
+      URL: 'not-a-url'
+- scrollUntilVisible:
+    element: 'Present'
+    centerElement: true
+- tapOn: 'Present'
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} present rejected'
+    timeout: 30000
+- scrollUntilVisible:
+    element: '.*INVALID_URL.*'
+# A rejected call must not open the sheet.
+- assertNotVisible: 'Close Checkout'
+- assertNotVisible:
+    id: 'shopify_checkout_kit_close_button'

@@ -1,0 +1,89 @@
+/* Styles for the sample app (index.html): safe-area padding, light and dark, large touch targets. */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: max(env(safe-area-inset-top), 1rem) max(env(safe-area-inset-right), 1rem)
+    max(env(safe-area-inset-bottom), 1rem) max(env(safe-area-inset-left), 1rem);
+}
+
+h1 {
+  font-size: 1.3rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+label {
+  display: block;
+  margin: 0.75rem 0 0.25rem;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  font-size: 1rem;
+  min-height: 44px;
+}
+
+input,
+select {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+button {
+  padding: 0 1rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+#products {
+  padding: 0;
+}
+
+#products li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+#event-log {
+  list-style: none;
+  padding: 0;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.75rem;
+}
+
+#event-log .payload {
+  white-space: pre-wrap;
+}
+
+#event-log li {
+  overflow-wrap: anywhere;
+  border-top: 1px solid GrayText;
+  padding: 0.5rem 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* The testing-only dev store workaround switch, on its own line under "Load products". */
+label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}

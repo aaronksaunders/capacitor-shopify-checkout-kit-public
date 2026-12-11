@@ -1,0 +1,22 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+name: Pasted checkout URL opens the sheet and closing it logs checkoutDismiss
+tags:
+  - needs-checkout-url
+---
+# Presents a pasted URL, checks the native sheet and closes it with its close button.
+# Run with: -e CHECKOUT_URL='https://your-dev-store.myshopify.com/cart/c/...'
+- assertTrue: ${typeof CHECKOUT_URL !== 'undefined' && CHECKOUT_URL !== ''}
+- runFlow: subflows/launch.yaml
+- runFlow:
+    file: subflows/enter-url.yaml
+    env:
+      URL: ${CHECKOUT_URL}
+- scrollUntilVisible:
+    element: 'Present'
+    centerElement: true
+- tapOn: 'Present'
+- runFlow: subflows/assert-sheet.yaml
+- runFlow: subflows/close-checkout.yaml
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} checkoutDismiss'
+    timeout: 30000

@@ -1,0 +1,58 @@
+{
+  "data": {
+    "cartLinesAdd": {
+      "cart": {
+        "id": "gid://shopify/Cart/Z2NwLXVzLWVhc3QxOjAxSFNZTlRIRVRJQw?key=0123456789abcdef",
+        "checkoutUrl": "https://example.myshopify.com/cart/c/Z2NwLXVzLWVhc3QxOjAxSFNZTlRIRVRJQw?key=0123456789abcdef",
+        "totalQuantity": 3,
+        "cost": {
+          "subtotalAmount": {
+            "amount": "74.0",
+            "currencyCode": "USD"
+          }
+        },
+        "lines": {
+          "nodes": [
+            {
+              "id": "gid://shopify/CartLine/line-1?cart=Z2NwLXVzLWVhc3QxOjAxSFNZTlRIRVRJQw",
+              "quantity": 1,
+              "cost": {
+                "amountPerQuantity": {
+                  "amount": "49.0"
+                }
+              },
+              "merchandise": {
+                "id": "gid://shopify/ProductVariant/44713213985049",
+                "title": "Medium / Blue",
+                "image": {
+                  "url": "https://cdn.shopify.com/s/files/synthetic/harness-blue.jpg"
+                },
+                "product": {
+                  "title": "Trail Harness"
+                }
+              }
+            },
+            {
+              "id": "gid://shopify/CartLine/line-2?cart=Z2NwLXVzLWVhc3QxOjAxSFNZTlRIRVRJQw",
+              "quantity": 2,
+              "cost": {
+                "amountPerQuantity": {
+                  "amount": "12.5"
+                }
+              },
+              "merchandise": {
+                "id": "gid://shopify/ProductVariant/44713213985050",
+                "title": "Default Title",
+                "image": null,
+                "product": {
+                  "title": "Water Bottle"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "userErrors": []
+    }
+  }
+}

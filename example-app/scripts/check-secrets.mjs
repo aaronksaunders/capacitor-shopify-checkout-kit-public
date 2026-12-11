@@ -1,0 +1,51 @@
+// .env files must be ignored, and no tracked or about-to-be-tracked file may hold a Shopify token.
+//
+//   node example-app/scripts/check-secrets.mjs
+import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const PATTERNS = [
+  /shp(at|ss|ca|pa|ua)_[a-fA-F0-9]{16,}/,
+  /(?<![a-fA-F0-9])[a-fA-F0-9]{32}(?![a-fA-F0-9])/,
+  /VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN=(?!your-storefront-access-token)[\w-]+/,
+];
+/** Whether the text holds something shaped like a Shopify token. */
+const leaks = (text) => PATTERNS.some((pattern) => pattern.test(text));
+/** Reports the problem and exits non-zero. */
+const fail = (message) => {
+  console.error(message);
+  process.exit(1);
+};
+
+// Positive controls, assembled at run time so this file does not match itself.
+const hex = '0123456789abcdef'.repeat(2);
+for (const sample of [`shpat_${hex}`, `token: "${hex}"`, ['VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN', 'abc123'].join('=')]) {
+  if (!leaks(sample)) fail('scanner missed a positive control');
+}
+
+/** Whether git ignores the path. */
+const ignored = (path) => spawnSync('git', ['check-ignore', '-q', path], { cwd: root }).status === 0;
+for (const path of ['example-app/.env', 'example-app/.env.local', 'example-app/.env.production']) {
+  if (!ignored(path)) fail(`${path} is not ignored`);
+}
+if (ignored('example-app/.env.example')) fail('.env.example must not be ignored');
+
+const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', 'example-app', '.maestro'], {
+  cwd: root,
+  encoding: 'utf8',
+})
+  .split('\n')
+  .filter((file) => file && !/\.(png|jar)$/.test(file));
+if (files.length < 20) fail('too few files scanned');
+const bad = files.filter((file) => {
+  try {
+    return statSync(root + file).isFile() && leaks(readFileSync(root + file, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return false; // deleted but not yet committed
+    throw error;
+  }
+});
+if (bad.length) fail(`possible secrets in: ${bad.join(', ')}`);
+console.log(`secrets verification passed (${files.length} files)`);

@@ -1,0 +1,18 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+name: App launches and shows its controls
+---
+# The app starts, reports its platform and shows every section. Run: maestro test .maestro/launch.yaml
+- runFlow: subflows/launch.yaml
+- assertVisible: 'Checkout Kit Example'
+- assertVisible: 'Load products'
+- scrollUntilVisible:
+    element: 'Checkout URL field.*'
+- scrollUntilVisible:
+    element: 'Configure'
+- scrollUntilVisible:
+    element: 'Present'
+- assertVisible: 'Preload'
+- scrollUntilVisible:
+    element: 'Clear log'
+- scrollUntilVisible:
+    element: 'Event log \(newest first\)'

@@ -8,6 +8,7 @@ The plugin reports errors in three ways. Branch on `code`, never on `message`. F
 | Where it shows up | Type | Sent by |
 | --- | --- | --- |
 | A rejected `present` or `preload` | `CheckoutRejectCode` | the call's promise |
+| A rejected `presentCart` | `PresentCartRejectCode` or `CheckoutRejectCode` | the call's promise |
 | A `checkoutFail` event | `CheckoutErrorCode` | `error.code` in the event |
 | A rejected customer account or order method | `CustomerAccountRejectCode` | the call's promise |
 
@@ -25,6 +26,18 @@ const code = (error as { code?: CheckoutRejectCode | CustomerAccountRejectCode }
 | `PRESENTATION_FAILED` | iOS | iOS couldn't show the sheet, for example while another screen was closing. No events follow. | Try `present` again a moment later. |
 | `NO_VIEW_CONTROLLER` | iOS | There is no screen to present from. | Present once your app's UI is on screen. |
 | `NO_ACTIVITY` | Android | There is no usable activity. Also sent by `preload`. | Present once your app's UI is on screen. |
+
+## Rejected `presentCart` Calls
+
+Once the cart exists, `presentCart` can also reject with the codes of `present` above.
+
+| Code | Platform | Meaning | What to do |
+| --- | --- | --- | --- |
+| `INVALID_OPTIONS` | All | `lines` is empty, or a line has a bad `merchandiseId` or `quantity`. | Fix the call. |
+| `NOT_CONFIGURED` | All | Neither configure method has run. On the web only `configureStorefront` counts. | Configure at startup. |
+| `REQUEST_FAILED` | All | Creating the cart failed (network, HTTP or GraphQL error). | Retry later. |
+| `CART_UPDATE_FAILED` | All | Shopify refused the lines, or nothing asked for is in stock. | Tell the buyer the item can't be bought; check the variant. |
+| `NOT_SIGNED_IN` | iOS, Android | The customer signed out before checkout appeared. | Call again for an anonymous checkout. |
 
 ## `checkoutFail` Events
 

@@ -20,7 +20,8 @@ The web column exists so shared code runs in a browser during development. Check
 | `present` | ⚠️ | ⚠️ | ⚠️ | iOS rejects `PRESENTATION_FAILED` when it can't show the sheet. Android resolves and then fires `checkoutDismiss`. Web navigates the page to checkout, with no events. |
 | `dismiss` | ✅ | ✅ | ➖ | Android fires `checkoutDismiss` at once. iOS fires it once the sheet is gone. |
 | `respondToGeolocationRequest` | ➖ | ✅ | ➖ | iOS shows the system location prompt itself. |
-| `configureStorefront` | ✅ | ✅ | ➖ | |
+| `configureStorefront` | ✅ | ✅ | ⚠️ | Web keeps the settings in memory, for `presentCart` only. |
+| `presentCart` | ✅ | ✅ | ⚠️ | Web creates the cart and navigates the page to checkout, with no customer and no events. |
 | `checkPendingCheckout` | ✅ | ✅ | ➖ | Web always resolves `{ status: 'none' }`. |
 
 </div>

@@ -1,0 +1,9 @@
+# Store credentials. `.env` is a symlink to (or copy of) example-app/.env and holds the store's token.
+.env
+.env.*
+!.env.example
+
+node_modules
+dist
+coverage
+package-lock.json

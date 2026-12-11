@@ -1,0 +1,8 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+---
+# Starts the app with cleared state and waits until its controls are ready.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Ready on (ios|android)'
+    timeout: 30000

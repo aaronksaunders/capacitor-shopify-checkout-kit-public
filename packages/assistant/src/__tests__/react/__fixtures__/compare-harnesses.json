@@ -1,0 +1,145 @@
+{
+  "products": [
+    {
+      "productId": 9000000000001,
+      "handle": "cushioned-dog-harness",
+      "title": "Cushioned Dog Harness",
+      "url": "https://pawpine.example.com/products/cushioned-dog-harness",
+      "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Oxford-1.jpg?v=1793992102",
+      "price": "38.40",
+      "priceVaries": false,
+      "compareAtPrice": "48.00",
+      "available": true
+    },
+    {
+      "productId": 9000000000002,
+      "handle": "step-in-dog-harness",
+      "title": "Step-In Dog Harness",
+      "url": "https://pawpine.example.com/products/step-in-dog-harness",
+      "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Limeade-2.jpg?v=1784313778",
+      "price": "28.00",
+      "priceVaries": false,
+      "compareAtPrice": "35.00",
+      "available": true
+    },
+    {
+      "productId": 9000000000003,
+      "handle": "cat-harness-leash-kit",
+      "title": "Cat Harness & Leash",
+      "url": "https://pawpine.example.com/products/cat-harness-leash-kit",
+      "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Bubblegum-3.jpg?v=1778019487",
+      "price": "28.00",
+      "priceVaries": false,
+      "compareAtPrice": "35.00",
+      "available": true
+    }
+  ],
+  "rows": [
+    {
+      "key": "option-color",
+      "label": "Color",
+      "cells": [
+        {
+          "values": [
+            "Oxford",
+            "Cocoa",
+            "Retro",
+            "Bubblegum",
+            "Lilac",
+            "Black",
+            "Navy",
+            "Moonstone",
+            "Spruce"
+          ]
+        },
+        {
+          "values": [
+            "Limeade Reflective",
+            "Retro",
+            "Bubblegum",
+            "Black",
+            "Lilac"
+          ]
+        },
+        {
+          "values": [
+            "Bubblegum",
+            "Retro",
+            "Lilac"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "option-harness size",
+      "label": "Harness Size",
+      "cells": [
+        {
+          "values": [
+            "XS",
+            "S",
+            "M",
+            "L"
+          ]
+        },
+        {
+          "values": [
+            "S",
+            "M",
+            "L"
+          ]
+        },
+        {
+          "values": []
+        }
+      ]
+    },
+    {
+      "key": "option-collar size",
+      "label": "Collar Size",
+      "cells": [
+        {
+          "values": []
+        },
+        {
+          "values": []
+        },
+        {
+          "values": [
+            "S / M • Cat",
+            "XS • Kitten"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "stock",
+      "label": "Availability",
+      "cells": [
+        {
+          "values": [
+            "In stock"
+          ],
+          "tone": "good"
+        },
+        {
+          "values": [
+            "In stock"
+          ],
+          "tone": "good"
+        },
+        {
+          "values": [
+            "In stock"
+          ],
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "recommended": "step-in-dog-harness",
+  "bestFor": {
+    "cushioned-dog-harness": "Dogs that pull and need padding",
+    "step-in-dog-harness": "Dogs that dislike things over their head"
+  }
+}

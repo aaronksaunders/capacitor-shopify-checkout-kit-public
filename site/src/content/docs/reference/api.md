@@ -13,6 +13,7 @@ description: "Every method, event and type."
 * [`dismiss()`](/reference/api/#dismiss)
 * [`respondToGeolocationRequest(...)`](/reference/api/#respondtogeolocationrequest)
 * [`configureStorefront(...)`](/reference/api/#configurestorefront)
+* [`presentCart(...)`](/reference/api/#presentcart)
 * [`checkPendingCheckout()`](/reference/api/#checkpendingcheckout)
 * [`configureCustomerAccounts(...)`](/reference/api/#configurecustomeraccounts)
 * [`signInCustomer(...)`](/reference/api/#signincustomer)
@@ -218,15 +219,72 @@ Answers the latest `geolocationRequest`. Android only; does nothing on iOS and t
 configureStorefront(options: StorefrontOptions) => Promise<void>
 ```
 
-Sets the Storefront API settings `checkPendingCheckout` uses to look up carts. Not needed when
+Sets the Storefront API settings `checkPendingCheckout` and `presentCart` use. Not needed when
 you call `configureCustomerAccounts`, whose settings are used otherwise. Resolves without a
-network request. Rejects `INVALID_OPTIONS`; resolves and does nothing on the web.
+network request. Rejects `INVALID_OPTIONS` when the domain or token is missing or the domain has a
+scheme, path or port, on every platform. On the web the settings are kept in memory for `presentCart`
+only (lost when the page reloads); `checkPendingCheckout` still reports `none` there.
 
 | Param         | Type                                                            |
 | ------------- | --------------------------------------------------------------- |
 | **`options`** | <code><a href="#storefrontoptions">StorefrontOptions</a></code> |
 
 **Since:** 0.1.0
+
+--------------------
+
+
+## presentCart(...)
+
+```typescript
+presentCart(options: PresentCartOptions) => Promise<PresentCartResult>
+```
+
+One-shot "buy now": creates a Storefront API cart with `lines` (`cartCreate`), attaches the
+signed-in customer when there is one, then presents its checkout as `present` does, passing the
+new `cartId` so `checkPendingCheckout` can follow it up.
+
+In order:
+
+1. Validates `options` (`INVALID_OPTIONS`) and the configuration (`NOT_CONFIGURED`), with no request.
+2. Creates the cart with the settings of `configureStorefront`, else of `configureCustomerAccounts`.
+   If none of the units asked for is in stock, rejects `CART_UPDATE_FAILED` and presents nothing. If
+   only some are, checkout opens with those, and the result does not say which are missing.
+3. Unless `attachCustomer` is `false`, when customer accounts are configured, attaches the customer as
+   `attachCustomerToCart` does. This happens only when the `storeDomain` of `configureCustomerAccounts`
+   equals the one the cart was created on (ignoring case); otherwise nothing is attached, so the
+   customer's token is never sent to a different store.
+4. If attaching fails for any reason (signed out, expired session, network, user errors), that cart is
+   not presented, because it may carry the customer anyway (Shopify can apply the change and the reply get
+   lost). A second cart is created with the same lines and presented anonymously, with
+   `customerAttached: false` and its own `cartId`; if creating it fails, the call rejects with that error.
+   An expired session still emits `customerSessionChange` `expired`.
+5. Just before presenting an attached cart, checks that the same customer is still signed in. If not (a
+   sign-out ran meanwhile), nothing is presented or recorded, the plugin tries to remove the customer from
+   the cart, and the call rejects `NOT_SIGNED_IN`.
+6. Presents the URL attaching returned, or else the anonymous cart's, with `linkAction`.
+
+Android runs `presentCart`'s requests one at a time with the other customer account calls, so it waits
+for those made before it (a slow `getCustomerOrders` delays checkout). iOS does not queue it.
+
+Resolves `{ presented, cartId, checkoutUrl, customerAttached }` when presentation starts; follow the
+outcome through the `checkout*` events. `presented: false` (a checkout is already open) still
+created a cart, which is then not recorded for `checkPendingCheckout`. Every call creates a new cart
+(two when attaching fails, also for a signed-out buyer when customer accounts are configured),
+so a double tap creates two (the second call normally resolves `presented: false`); disable your
+button while the call is pending.
+
+Rejects with a `PresentCartRejectCode`, or with `present`'s codes (`CheckoutRejectCode`) once the
+cart exists; neither rejection carries the `cartId`. On the web it never attaches a customer and, like `present`, navigates the page to
+checkout.
+
+| Param         | Type                                                              |
+| ------------- | ----------------------------------------------------------------- |
+| **`options`** | <code><a href="#presentcartoptions">PresentCartOptions</a></code> |
+
+**Returns:** <code>Promise&lt;<a href="#presentcartresult">PresentCartResult</a>&gt;</code>
+
+**Since:** 0.3.0
 
 --------------------
 
@@ -241,7 +299,7 @@ Finds out whether the last checkout presented with a `cartId` placed an order th
 never heard about. `checkoutComplete` can be lost when the system ends the app while the buyer
 approves the payment in another app, or when the buyer closes the sheet before checkout reports
 the order. Closing while it says "Processing" is not enough on its own: in a test on iOS the
-event still arrived. A real lost order has not been reproduced yet.
+event still arrived. A real lost order has been tested on iOS and Android.
 
 The plugin records the `cartId` when the checkout is presented and deletes the record when it
 delivers `checkoutComplete` to a listener. This method asks the Storefront API whether the
@@ -395,6 +453,9 @@ customer is on the cart for a moment in between. iOS does not remove them again 
 request fails (`REQUEST_FAILED`, although Shopify may have applied it), or when
 `configureCustomerAccounts` with different settings ran while it was in flight: in those cases
 call `signOutCustomer({ cartId })` again after the attach has settled.
+
+A `presentCart` still in flight needs nothing from you: it does not present a cart for a customer who
+has signed out (it rejects `NOT_SIGNED_IN`, or presents a new anonymous cart if attaching failed).
 
 Preload again afterwards if you want a cached checkout. Rejects `NOT_CONFIGURED`, or on Android
 `REQUEST_FAILED` for an unexpected native error; web rejects `UNIMPLEMENTED`.
@@ -887,11 +948,43 @@ Options for `respondToGeolocationRequest`.
 Storefront API settings, passed to `configureStorefront`. Both values are public: the token is the
 public Storefront API token the app already uses for its cart.
 
-| Prop                        | Type                | Description                                      |
-| --------------------------- | ------------------- | ------------------------------------------------ |
-| **`storeDomain`**           | <code>string</code> | The store's `*.myshopify.com` domain, host only. |
-| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token.              |
-| **`apiVersion`**            | <code>string</code> | Storefront API version. Default `2026-10`.       |
+| Prop                        | Type                | Description                                                               |
+| --------------------------- | ------------------- | ------------------------------------------------------------------------- |
+| **`storeDomain`**           | <code>string</code> | The store's `*.myshopify.com` domain, host only: no scheme, path or port. |
+| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token.                                       |
+| **`apiVersion`**            | <code>string</code> | Storefront API version. Default `2026-10`.                                |
+
+
+### PresentCartResult
+
+Result of `presentCart`.
+
+| Prop                   | Type                 | Description                                                                                                                                                                                                                                                                                                       |
+| ---------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`cartId`**           | <code>string</code>  | The cart that was created (`gid://shopify/Cart/...`). Also reported when `presented` is `false`: the cart exists either way, but it is only recorded for `checkPendingCheckout` when it was presented. When attaching failed, this is the second cart, created for anonymous checkout.                            |
+| **`checkoutUrl`**      | <code>string</code>  | The checkout URL to present: the one attaching returned when `customerAttached`, else that of the cart `cartId`. It was not shown when `presented` is `false`.                                                                                                                                                    |
+| **`customerAttached`** | <code>boolean</code> | `true` when the signed-in customer was attached. `false` when `attachCustomer` is `false`, customer accounts are not configured or are configured for another store than the cart's, nobody is signed in, attaching failed (any reason; checkout then opens anonymously, with a new cart), and always on the web. |
+
+
+### PresentCartOptions
+
+Options for `presentCart`.
+
+| Prop                 | Type                                                              | Description                                                                                                                                                                                    | Default           |
+| -------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| **`lines`**          | <code>CartLineInput[]</code>                                      | The cart's lines, at least one. An empty or missing array rejects `INVALID_OPTIONS`.                                                                                                           |                   |
+| **`attachCustomer`** | <code>boolean</code>                                              | Attach the signed-in customer to the cart before presenting it, so checkout opens with their details filled in. Only `false` turns it off. Ignored on the web, which has no customer accounts. | <code>true</code> |
+| **`linkAction`**     | <code><a href="#checkoutlinkaction">CheckoutLinkAction</a></code> | Passed to `present`; see <a href="#presentoptions">`PresentOptions.linkAction`</a>.                                                                                                            |                   |
+
+
+### CartLineInput
+
+One line of the cart `presentCart` creates.
+
+| Prop                | Type                | Description                                                                                                                                                                                |
+| ------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`merchandiseId`** | <code>string</code> | The product variant to buy: `gid://shopify/ProductVariant/` followed by the variant's numeric ID. Anything else (a bare number, a product GID, an empty string) rejects `INVALID_OPTIONS`. |
+| **`quantity`**      | <code>number</code> | How many to buy: a whole number from 1 to 2147483647 (the largest GraphQL `Int`). `0`, negatives, fractions, strings and larger numbers reject `INVALID_OPTIONS`.                          |
 
 
 ### PendingCheckoutResult
@@ -938,14 +1031,14 @@ identifiers, not secrets: the Storefront API token is the public one the app alr
 The store needs new customer accounts and a Headless storefront whose <a href="#customer">Customer</a> Account API
 client is of type **Public (mobile app)**; see "<a href="#customer">Customer</a> sign-in" in docs/GUIDE.md.
 
-| Prop                        | Type                | Description                                                                                                                                                         |
-| --------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`shopId`**                | <code>string</code> | The numeric shop ID, as in `https://shopify.com/{shopId}/account`. Digits only.                                                                                     |
-| **`clientId`**              | <code>string</code> | Client ID of the storefront's <a href="#customer">Customer</a> Account API client (type Public (mobile app)).                                                       |
-| **`storeDomain`**           | <code>string</code> | The store's `*.myshopify.com` domain, used for Storefront API cart calls.                                                                                           |
-| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token, used for `attachCustomerToCart` and `signOutCustomer`, and by `checkPendingCheckout` when `configureStorefront` was not called. |
-| **`apiVersion`**            | <code>string</code> | API version for the Storefront and <a href="#customer">Customer</a> Account APIs. Default `2026-10`.                                                                |
-| **`scopes`**                | <code>string</code> | OAuth scopes. Default `openid email customer-account-api:full`.                                                                                                     |
+| Prop                        | Type                | Description                                                                                                                                                                           |
+| --------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`shopId`**                | <code>string</code> | The numeric shop ID, as in `https://shopify.com/{shopId}/account`. Digits only.                                                                                                       |
+| **`clientId`**              | <code>string</code> | Client ID of the storefront's <a href="#customer">Customer</a> Account API client (type Public (mobile app)).                                                                         |
+| **`storeDomain`**           | <code>string</code> | The store's `*.myshopify.com` domain, used for Storefront API cart calls.                                                                                                             |
+| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token, used for `attachCustomerToCart` and `signOutCustomer`, and by `checkPendingCheckout` and `presentCart` when `configureStorefront` was not called. |
+| **`apiVersion`**            | <code>string</code> | API version for the Storefront and <a href="#customer">Customer</a> Account APIs. Default `2026-10`.                                                                                  |
+| **`scopes`**                | <code>string</code> | OAuth scopes. Default `openid email customer-account-api:full`.                                                                                                                       |
 
 
 ### SignInCustomerOptions

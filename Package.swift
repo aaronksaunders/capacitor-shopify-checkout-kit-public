@@ -31,5 +31,12 @@ let package = Package(
                 .product(name: "ShopifyCheckoutKit", package: "checkout-kit")
             ],
             path: "ios/Sources/ShopifyCheckoutKitPlugin"),
+        .testTarget(
+            name: "ShopifyCheckoutKitPluginTests",
+            dependencies: [
+                "ShopifyCheckoutKitPlugin",
+                .product(name: "ShopifyCheckoutKit", package: "checkout-kit")
+            ],
+            path: "ios/Tests/ShopifyCheckoutKitPluginTests")
     ]
 )

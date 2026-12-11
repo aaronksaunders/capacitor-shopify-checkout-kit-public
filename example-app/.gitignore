@@ -1,0 +1,15 @@
+.idea/
+node_modules/
+.vscode/
+*.map
+.DS_Store
+.sourcemaps
+dist/
+
+# Local Shopify credentials
+.env
+.env.*
+!.env.example
+
+# The linked plugin changes often during development
+package-lock.json

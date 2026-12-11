@@ -1,0 +1,10 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+---
+# Types ${URL} into the checkout URL field. Used with: runFlow + env URL.
+- scrollUntilVisible:
+    element: 'Checkout URL field.*'
+    centerElement: true
+- tapOn: 'Checkout URL field.*'
+- inputText: ${URL}
+# Enter closes the keyboard.
+- pressKey: Enter

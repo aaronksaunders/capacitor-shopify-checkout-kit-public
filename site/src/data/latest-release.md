@@ -1,13 +1,15 @@
+A preview release, on the `beta` tag: `npm install capacitor-shopify-checkout-kit@beta`. It comes with a preview of `capacitor-shopify-assistant`, an AI shopping assistant built on this plugin.
+
 ### Added
 
-- Capacitor 8 support. The same package now installs and builds in Capacitor 8 and Capacitor 9 apps, with Swift Package Manager, CocoaPods and Android. Capacitor 8 apps must raise their iOS deployment target to 16.0 and `minSdkVersion` to 26 first; see [Capacitor 8](/getting-started/installation/#capacitor-8). Capacitor 7 and older remain unsupported.
+- `presentCart({ lines, attachCustomer, linkAction })`: creates a Storefront API cart and presents its checkout in one call, on iOS, Android and the web. A signed-in customer is attached when customer accounts are configured for the same store; if attaching fails, a new cart is created and checkout opens anonymously. If the customer signs out before checkout appears, nothing is presented and the call rejects `NOT_SIGNED_IN`. `quantity` is limited to 2147483647. The presented cart is recorded for `checkPendingCheckout`. Every call creates a new cart. If nothing asked for is in stock, the call rejects `CART_UPDATE_FAILED` and no checkout opens; if only some of it is, checkout opens with what is available. New types: `CartLineInput`, `PresentCartOptions`, `PresentCartResult`, `PresentCartRejectCode`.
 
 ### Changed
 
-- The peer dependency is now `@capacitor/core >=8.0.0` (was `>=9.0.0`).
-- iOS (SPM): `Package.swift` depends on `capacitor-swift-pm` (the Capacitor 8 package, its `Capacitor` and `Cordova` products, as in Capacitor's plugin template) instead of `ionic-team/capacitor`. Capacitor 9's `npx cap sync` rewrites it to the app's own Capacitor package, as it does for every plugin, so Capacitor 9 apps build as before.
-- Android: under Android Gradle Plugin 8 (Capacitor 8) the plugin applies the Kotlin Gradle plugin itself; under AGP 9 it still uses AGP's built-in Kotlin. The plugin's `minSdkVersion` no longer drops below 26 when the app sets a lower one, so such an app gets a clear manifest-merge error instead of a plugin built for an untested API level.
+- Web: `configureStorefront` used to resolve and do nothing. It now rejects `INVALID_OPTIONS` for a missing domain or token, or a domain with a scheme, path or port, as iOS and Android do, and keeps the settings in memory for `presentCart`. Because it can now reject, a web development build that passes placeholder or incomplete settings may start failing at start-up.
 
 ### Documented
 
-- Customer sign-in and order history have been tested on physical iOS and Android devices.
+- `getOrderTracking` has been tested against a live store on physical iOS and Android devices.
+- What has been tested, and what is still open, is now one [Test coverage](/guides/testing/#test-coverage) table in the guide, in place of the verification notes spread across the guide and README.
+- A docs site under `site/` (Astro Starlight), generated from this README, the guide and this changelog, and deployed to GitHub Pages from the public repository.

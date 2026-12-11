@@ -1,0 +1,17 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+---
+# Taps the native close button if the sheet is still open.
+- runFlow:
+    when:
+      platform: iOS
+      visible:
+        id: 'shopify_checkout_kit_close_button'
+    commands:
+      - tapOn:
+          id: 'shopify_checkout_kit_close_button'
+- runFlow:
+    when:
+      platform: Android
+      visible: 'Close Checkout'
+    commands:
+      - tapOn: 'Close Checkout'

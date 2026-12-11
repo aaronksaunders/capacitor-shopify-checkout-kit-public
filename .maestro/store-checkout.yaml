@@ -1,0 +1,39 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+name: Load products, add to cart, present and close checkout
+tags:
+  - needs-store
+---
+# Run: maestro test .maestro/store-checkout.yaml
+# Needs example-app/.env with a dev store at build time.
+- runFlow: subflows/launch.yaml
+- scrollUntilVisible:
+    element: 'Load products'
+    centerElement: true
+- tapOn: 'Load products'
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} loadProducts resolved'
+    timeout: 30000
+# Bring the list's top into the middle of the screen first, so the first button is never
+# under the iOS status bar (a tap there scrolls to the top instead of reaching the button).
+- scrollUntilVisible:
+    element: 'Load products'
+    direction: UP
+    centerElement: true
+# Testing only: password-protected development stores refuse checkout without this.
+- tapOn: 'Dev store password workaround \(testing only\)'
+- tapOn: 'Add to cart: product .*'
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} addToCart resolved'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Present'
+    centerElement: true
+- tapOn: 'Present'
+- runFlow: subflows/assert-sheet.yaml
+- runFlow: subflows/close-checkout.yaml
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} checkoutDismiss'
+    timeout: 30000
+# A real checkout loaded, so it reported its start (iOS and Android both send it for a fresh cart).
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} checkoutStart'

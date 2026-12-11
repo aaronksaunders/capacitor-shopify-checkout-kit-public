@@ -1,0 +1,29 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+name: A second present() resolves presented false and only one sheet opens
+tags:
+  - needs-checkout-url
+---
+# Two present() calls in a row: one sheet, and the second result is presented false.
+# Run with: -e CHECKOUT_URL='https://your-dev-store.myshopify.com/cart/c/...'
+- assertTrue: ${typeof CHECKOUT_URL !== 'undefined' && CHECKOUT_URL !== ''}
+- runFlow: subflows/launch.yaml
+- runFlow:
+    file: subflows/enter-url.yaml
+    env:
+      URL: ${CHECKOUT_URL}
+- scrollUntilVisible:
+    element: 'Present twice'
+    centerElement: true
+- tapOn: 'Present twice'
+- runFlow: subflows/assert-sheet.yaml
+- runFlow: subflows/close-checkout.yaml
+# One close leaves no sheet, so there was only one.
+- runFlow: subflows/assert-no-sheet.yaml
+# Newest first.
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} checkoutDismiss'
+    timeout: 30000
+- scrollUntilVisible:
+    element: '.*"call": 2,.*"presented": false.*'
+- scrollUntilVisible:
+    element: '.*"call": 1,.*"presented": true.*'

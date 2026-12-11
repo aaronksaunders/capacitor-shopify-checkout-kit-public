@@ -7,7 +7,7 @@ description: "Frequently asked questions."
 
 ## Can I Use This with Ionic, React, Vue or Angular?
 
-Yes. The plugin is framework-agnostic: it is a Capacitor plugin that you call from any web code running in the app. Add listeners once, after the window `load` event, and not in components. See [In a framework app (React, Angular, Vue)](/getting-started/present-checkout/#in-a-framework-app-react-angular-vue) in the guide.
+Yes. The plugin is framework-agnostic: it is a Capacitor plugin that you call from any web code running in the app. Add listeners once, after the window `load` event, and not in components. See [In a framework app (React, Angular, Vue)](/getting-started/present-checkout/#in-a-framework-app-react-angular-vue) in the guide. The [demo app](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/demo-app/README.md) is built with Ionic React.
 
 ## Is This an Official Shopify Plugin?
 

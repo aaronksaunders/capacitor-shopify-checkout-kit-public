@@ -11,6 +11,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.shopify.checkoutkit.checkout.CheckoutLinkAction
 import com.shopify.checkoutkit.checkout.ShopifyCheckout
 import org.json.JSONObject
 import java.util.concurrent.ExecutorService
@@ -105,16 +106,65 @@ class ShopifyCheckoutKitPlugin : Plugin() {
         val linkAction = CheckoutKitMapping.linkAction(call.getString("linkAction"))
         val cartId = call.getString("cartId")?.takeIf { it.isNotEmpty() }
 
-        onMain {
-            presenter.present(url, linkAction) { result ->
-                when (result) {
-                    CheckoutPresenter.PresentResult.PRESENTED -> {
-                        cartId?.let { pendingCheckout.began(it, currentStorefront()?.storeDomain) }
-                        call.resolve(presentResult(true))
+        onMain { show(call, url, linkAction, cartId, { currentStorefront()?.storeDomain }, ::presentResult) }
+    }
+
+    /**
+     * Creates a cart and presents its checkout. Contract: `presentCart` in `src/definitions.ts`.
+     *
+     * The cart is prepared on [customerExecutor] by [CartCheckout] (rejects `INVALID_OPTIONS`, `NOT_CONFIGURED`,
+     * `REQUEST_FAILED`, `CART_UPDATE_FAILED`), with the settings read when the call arrives, so it waits for customer
+     * calls queued before it (iOS does not queue). The customer is attached only when customer accounts are
+     * configured for the same store domain as the cart ([CartCheckout.attachesCustomer]). On the main thread, an
+     * attached cart is presented only while that customer is still signed in, else this rejects `NOT_SIGNED_IN`
+     * ([PreparedCartCheckout.presentIfStillSignedIn]). Presents like [present] (rejects `INVALID_URL` or
+     * `NO_ACTIVITY`), resolving `PresentCartResult`; a presented cart replaces the pending checkout record, tagged
+     * with the domain it was created on.
+     */
+    @PluginMethod
+    fun presentCart(call: PluginCall) {
+        val config = currentStorefront()
+        val account = customerAccount?.takeIf { CartCheckout.attachesCustomer(it.config.storeDomain, config?.storeDomain) }
+        val checkout = CartCheckout(signedInCustomerId = { account?.signedInCustomerId }, attach = account?.let { it::attach })
+        customerCalls.prepareCart(call, checkout, config) { prepared ->
+            val url = CheckoutKitMapping.checkoutUrl(prepared.checkoutUrl)
+                ?: return@prepareCart call.reject(PluginCodes.INVALID_URL_MESSAGE, PluginCodes.INVALID_URL)
+            val linkAction = CheckoutKitMapping.linkAction(prepared.linkAction)
+            onMain {
+                prepared.presentIfStillSignedIn(
+                    account?.signedInCustomerId,
+                    removeCustomer = { cartId -> account?.let { customerCalls.removeCustomer(it, cartId) } },
+                    reject = { call.reject(it.message, it.code) },
+                ) {
+                    show(call, url, linkAction, prepared.cartId, { config?.storeDomain }) {
+                        JSObject.fromJSONObject(prepared.result(it))
                     }
-                    CheckoutPresenter.PresentResult.NOT_PRESENTED -> call.resolve(presentResult(false))
-                    CheckoutPresenter.PresentResult.NO_ACTIVITY -> call.reject(PluginCodes.NO_ACTIVITY_MESSAGE, PluginCodes.NO_ACTIVITY)
                 }
+            }
+        }
+    }
+
+    /**
+     * The presentation step shared by [present] and [presentCart]: presents [url] and settles [call], resolving
+     * with [result] of whether it was presented, or rejecting `NO_ACTIVITY`. Only a presented checkout with a
+     * [cartId] is recorded as pending, tagged with [storeDomain] as read at that moment. Main thread.
+     */
+    private fun show(
+        call: PluginCall,
+        url: String,
+        linkAction: CheckoutLinkAction,
+        cartId: String?,
+        storeDomain: () -> String?,
+        result: (Boolean) -> JSObject,
+    ) {
+        presenter.present(url, linkAction) { outcome ->
+            when (outcome) {
+                CheckoutPresenter.PresentResult.PRESENTED -> {
+                    cartId?.let { pendingCheckout.began(it, storeDomain()) }
+                    call.resolve(result(true))
+                }
+                CheckoutPresenter.PresentResult.NOT_PRESENTED -> call.resolve(result(false))
+                CheckoutPresenter.PresentResult.NO_ACTIVITY -> call.reject(PluginCodes.NO_ACTIVITY_MESSAGE, PluginCodes.NO_ACTIVITY)
             }
         }
     }
@@ -174,7 +224,7 @@ class ShopifyCheckoutKitPlugin : Plugin() {
     /** Remembers the cart of the checkout on screen until its outcome is known (`checkPendingCheckout`). */
     private val pendingCheckout by lazy { PendingCheckoutTracker(SharedPreferencesPendingCheckoutStore(context)) }
 
-    /** Stores the Storefront API settings `checkPendingCheckout` uses and resolves. Rejects `INVALID_OPTIONS`. */
+    /** Stores the Storefront API settings `checkPendingCheckout` and `presentCart` use and resolves. Rejects `INVALID_OPTIONS`. */
     @PluginMethod
     fun configureStorefront(call: PluginCall) {
         storefront = try {
@@ -200,7 +250,7 @@ class ShopifyCheckoutKitPlugin : Plugin() {
     private fun currentStorefront(): StorefrontConfig? = storefront ?: customerAccount?.config?.let(StorefrontConfig::from)
 
     /**
-     * Runs blocking customer-account work off Capacitor's plugin thread, one task at a time. Every
+     * Runs blocking customer-account work, and `presentCart`'s requests, off Capacitor's plugin thread, one task at a time. Every
      * task runs inside [runCustomerCall], so an unexpected exception rejects `REQUEST_FAILED` instead
      * of reaching this thread's uncaught-exception handler, which on Android kills the app.
      */

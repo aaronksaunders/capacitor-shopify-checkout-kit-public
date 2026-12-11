@@ -1,0 +1,1069 @@
+/*
+ * The assistant chat's look (`capacitor-shopify-assistant/react/styles.css`). Moved from
+ * shopify-ai-assistant-demo app/src/styles.css (main 0d8a3df).
+ *
+ * Every selector is under .sa-chat, the chat's root, so nothing here reaches the app's other screens.
+ *
+ * Theme it by setting any of these on .sa-chat or an ancestor; each has a default:
+ *   --sa-accent, --sa-accent-text   buttons, links, the shopper's bubbles. Unset, the store's colour
+ *                                   from the server, else Ionic's primary colour if present, else blue.
+ *   --sa-font                       font family
+ *   --sa-radius                     corner radius of the cards
+ *   --sa-bg, --sa-panel, --sa-text, --sa-muted, --sa-line   page, card, text, secondary text, borders
+ *                                   (these also replace the dark-mode values)
+ *   --sa-cart-top                   distance of the cart drawer from the top of the screen
+ */
+.sa-chat {
+  --brand: var(--sa-accent, var(--sa-store-accent, var(--ion-color-primary, #2f55e4)));
+  --bg: var(--sa-bg, #f7f6f3);
+  --panel: var(--sa-panel, #ffffff);
+  --text: var(--sa-text, #1d1d1b);
+  --muted: var(--sa-muted, #6b6b66);
+  --line: var(--sa-line, #e6e4df);
+  /* One surface for every card the assistant shows (product, picker, comparison, bundle). */
+  --card-radius: var(--sa-radius, 14px);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --card-max: 560px; /* rich single cards (picker, bundle); grids and tables use the full column */
+  --tap: 44px; /* minimum touch target (Apple HIG 44pt; Material 48dp) */
+  /* text on brand surfaces; the server sends white or near-black for the store's colour */
+  --brand-text: var(--sa-accent-text, var(--sa-store-accent-text, var(--ion-color-primary-contrast, #ffffff)));
+  --skeleton: #ecebe7;
+  --skeleton-hi: #f7f6f3;
+  font-family: var(--sa-font, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* The old stylesheet was light-only; this follows the device. */
+@media (prefers-color-scheme: dark) {
+  .sa-chat {
+    --bg: var(--sa-bg, var(--rl-surface, #16181d));
+    --panel: var(--sa-panel, var(--rl-surface-raised, #1d2027));
+    --text: var(--sa-text, var(--ion-text-color, #fff));
+    --muted: var(--sa-muted, var(--rl-text-muted, #9ca3af));
+    --line: var(--sa-line, rgba(255, 255, 255, 0.12));
+    --skeleton: #262a33;
+    --skeleton-hi: #30343e;
+  }
+}
+.sa-chat button,
+.sa-chat input {
+  font: inherit;
+}
+.sa-chat a {
+  color: var(--brand);
+}
+.sa-chat .muted {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.sa-chat .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sa-chat .brand-logo {
+  height: 28px;
+  max-width: 160px;
+  object-fit: contain;
+  object-position: left center;
+}
+.sa-chat .brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.sa-chat .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.sa-chat .brand > div:last-child {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.sa-chat .brand span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.sa-chat .monogram {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--brand);
+  color: var(--brand-text);
+  font-weight: 700;
+}
+.sa-chat .cart-btn {
+  position: relative;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  cursor: pointer;
+}
+.sa-chat .badge {
+  margin-left: 6px;
+  background: var(--brand);
+  color: var(--brand-text);
+  border-radius: 999px;
+  padding: 0 7px;
+  font-size: 0.75rem;
+}
+.sa-chat .thread {
+  padding: 24px 20px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sa-chat .msg {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  line-height: 1.5;
+}
+.sa-chat .msg p {
+  margin: 0 0 8px;
+}
+.sa-chat .msg p:last-child {
+  margin: 0;
+}
+.sa-chat .msg ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+.sa-chat .msg.assistant {
+  align-self: flex-start;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 4px;
+}
+.sa-chat .msg.user {
+  align-self: flex-end;
+  background: var(--brand);
+  color: var(--brand-text);
+  border-bottom-right-radius: 4px;
+}
+.sa-chat .msg.user a {
+  color: var(--brand-text);
+}
+.sa-chat .msg.error {
+  align-self: center;
+  background: #fdecea;
+  color: #8a1c12;
+}
+.sa-chat .typing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.sa-chat .dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.sa-chat .dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  opacity: 0.35;
+}
+
+.sa-chat .chip {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 2px 4px;
+}
+.sa-chat .chip.done {
+  color: var(--brand);
+}
+.sa-chat .chip.running {
+  color: var(--text);
+}
+.sa-chat .chip-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  font-size: 0.75rem;
+}
+.sa-chat .chip.running .chip-icon {
+  border: 2px solid var(--line);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+}
+
+/* Placeholders while a card tool runs (activity.ts picks the shape) */
+.sa-chat .skeleton i {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--skeleton), var(--skeleton-hi), var(--skeleton));
+  background-size: 200% 100%;
+}
+.sa-chat .sk-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+}
+.sa-chat .sk-img {
+  aspect-ratio: 1;
+  width: 100%;
+}
+.sa-chat .sk-line {
+  height: 10px;
+  width: 85%;
+}
+.sa-chat .sk-line.short {
+  width: 45%;
+}
+.sa-chat .skeleton-card {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  max-width: var(--card-max);
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+}
+.sa-chat .skeleton-card .sk-img {
+  flex: 0 0 40%;
+  width: auto;
+}
+.sa-chat .sk-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sa-chat .sk-btn {
+  height: var(--tap);
+  margin-top: auto;
+}
+
+/* Welcome: what was read from the store, then a shelf of its products */
+.sa-chat .welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.sa-chat .shelf-title {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sa-chat .products.row {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 6px;
+}
+.sa-chat .products.row > * {
+  flex: 0 0 172px;
+  scroll-snap-align: start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sa-chat .skeleton i {
+    animation: sa-shimmer 1.4s linear infinite;
+  }
+  .sa-chat .chip.running .chip-icon {
+    animation: sa-spin 0.8s linear infinite;
+  }
+  .sa-chat .dots i {
+    animation: sa-blink 1.2s ease-in-out infinite;
+  }
+  .sa-chat .dots i:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .sa-chat .dots i:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+  .sa-chat .welcome:not(.loading) .product-card {
+    animation: sa-rise 0.35s ease-out both;
+  }
+  .sa-chat .welcome .product-card:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .sa-chat .welcome .product-card:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .sa-chat .welcome .product-card:nth-child(4) {
+    animation-delay: 0.15s;
+  }
+  .sa-chat .welcome .product-card:nth-child(n + 5) {
+    animation-delay: 0.2s;
+  }
+}
+@keyframes sa-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes sa-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sa-blink {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes sa-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.sa-chat .category-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.sa-chat .products {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.sa-chat .product-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.sa-chat .product-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.sa-chat .product-card:hover,
+.sa-chat .product-card.open {
+  border-color: var(--brand);
+}
+.sa-chat .product {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 8px 4px;
+  text-decoration: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.sa-chat .p-actions {
+  display: flex;
+  gap: 6px;
+  padding: 4px 8px 8px;
+  margin-top: auto;
+}
+.sa-chat .p-add {
+  flex: 1;
+  min-height: var(--tap);
+  border: 1px solid var(--brand);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--brand);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.sa-chat .p-add:hover:not(:disabled) {
+  background: var(--brand);
+  color: var(--brand-text);
+}
+.sa-chat .p-add.added {
+  background: var(--brand);
+  color: var(--brand-text);
+}
+.sa-chat .p-add:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.sa-chat .p-store {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  min-height: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.sa-chat .p-store:hover {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+.sa-chat .inline-picker {
+  width: 100%;
+}
+.sa-chat .product img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.sa-chat .p-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sa-chat .p-variant {
+  font-size: 0.8rem;
+  color: var(--brand);
+  font-weight: 600;
+}
+.sa-chat .p-price {
+  font-size: 0.875rem;
+  display: flex;
+  gap: 6px;
+}
+.sa-chat .p-price s {
+  color: var(--muted);
+}
+
+.sa-chat .suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 12px;
+}
+.sa-chat .suggestions button {
+  min-height: var(--tap);
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+.sa-chat .suggestions button:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.sa-chat .composer {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+}
+.sa-chat .composer input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+}
+.sa-chat .composer input:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: -1px;
+}
+.sa-chat .composer button {
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-text);
+  cursor: pointer;
+}
+.sa-chat .composer button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.sa-chat .sa-footer {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+  padding: 0 0 12px;
+}
+
+.sa-chat .cart {
+  position: fixed;
+  top: var(--sa-cart-top, calc(var(--ion-safe-area-top, 0px) + 56px));
+  right: 16px;
+  z-index: 20;
+  width: min(320px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+}
+.sa-chat .cart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.sa-chat .cart-head button {
+  border: 0;
+  background: none;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.sa-chat .cart-item {
+  display: flex;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.sa-chat .cart-item img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.sa-chat .cart-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+.sa-chat .cart-remove {
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sa-chat .cart-notice {
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+}
+.sa-chat .checkout {
+  display: block;
+  margin-top: 12px;
+  padding: 10px;
+  text-align: center;
+  border-radius: 10px;
+  background: var(--brand);
+  color: var(--brand-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+/* The web demo's checkout was a link; here it is a button that opens the native sheet. */
+.sa-chat button.checkout {
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Variant picker / quick-buy card */
+.sa-chat .options-card {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  max-width: var(--card-max);
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+}
+.sa-chat .opt-photo {
+  flex: 0 0 40%;
+}
+.sa-chat .opt-img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.sa-chat .opt-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sa-chat .opt-title {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+.sa-chat .opt-price {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.sa-chat .opt-price-now {
+  font-weight: 700;
+  color: var(--brand);
+}
+.sa-chat .opt-price s {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.sa-chat .opt-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.sa-chat .opt-group legend {
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 0;
+  margin-bottom: 4px;
+}
+.sa-chat .opt-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sa-chat .opt-selected {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.sa-chat .opt-btn {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.sa-chat .opt-btn:hover:not(:disabled) {
+  border-color: var(--brand);
+}
+.sa-chat .opt-btn.on {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+  color: var(--brand);
+  font-weight: 600;
+}
+.sa-chat .opt-btn.swatch {
+  padding: 2px;
+  width: var(--tap);
+  height: var(--tap);
+}
+.sa-chat .opt-btn.swatch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+.sa-chat .opt-btn.soldout {
+  color: var(--muted);
+  opacity: 0.5;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.sa-chat .opt-btn.soldout.swatch {
+  text-decoration: none;
+}
+.sa-chat .opt-stock {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.sa-chat .opt-error {
+  font-size: 0.8rem;
+  color: #b3261e;
+}
+.sa-chat .opt-add {
+  margin-top: auto;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--brand);
+  color: var(--brand-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sa-chat .opt-add:disabled {
+  background: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+@media (max-width: 480px) {
+  .sa-chat .options-card {
+    flex-direction: column;
+  }
+  .sa-chat .opt-photo {
+    flex-basis: auto;
+  }
+}
+
+/* Product comparison table (ComparisonTable.tsx); scrolls sideways on narrow screens. */
+.sa-chat .compare {
+  flex-shrink: 0;
+  width: 100%;
+  overflow-x: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+}
+.sa-chat .compare table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  min-width: calc(110px + var(--cols) * 170px);
+  table-layout: fixed;
+  font-size: 0.85rem;
+}
+.sa-chat .compare th,
+.sa-chat .compare td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--line);
+}
+.sa-chat .compare thead th {
+  border-top: 0;
+  font-weight: 400;
+}
+.sa-chat .compare .row-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 110px;
+  background: var(--panel);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sa-chat .compare .pick {
+  background: var(--panel);
+}
+/* Not a second line in the rule above: a declaration with var() is never rejected when parsed, so an
+   old WebView would drop to no background at all instead of using the first line. */
+@supports (color: color-mix(in srgb, red, blue)) {
+  .sa-chat .compare .pick {
+    background: color-mix(in srgb, var(--brand) 8%, var(--panel));
+  }
+}
+.sa-chat .compare thead th.pick {
+  box-shadow: inset 0 3px 0 var(--brand);
+}
+.sa-chat .compare .pick-badge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.sa-chat .c-product {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+.sa-chat .c-product img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.sa-chat .compare .p-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.sa-chat .compare .p-price small {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.sa-chat .compare .p-price s {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.sa-chat .c-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sa-chat .c-values li {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 0.78rem;
+}
+.sa-chat .c-values li.more {
+  border-style: dashed;
+  color: var(--muted);
+}
+.sa-chat .c-none {
+  color: var(--muted);
+}
+.sa-chat .c-text.good {
+  color: #1a7f4b;
+  font-weight: 600;
+}
+.sa-chat .c-text.warn {
+  color: #9a6700;
+  font-weight: 600;
+}
+.sa-chat .c-text.bad {
+  color: #a12b1f;
+  font-weight: 600;
+}
+.sa-chat .compare .best-for td {
+  font-weight: 500;
+  line-height: 1.4;
+}
+.sa-chat .c-links a {
+  display: block;
+  min-height: var(--tap);
+  padding: 12px 8px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: var(--brand-text);
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* "Complete the order" bundle card */
+.sa-chat .bundle {
+  width: 100%;
+  max-width: var(--card-max);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  padding: 14px;
+  box-shadow: var(--card-shadow);
+}
+.sa-chat .bundle h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+.sa-chat .bundle ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sa-chat .bundle li + li {
+  border-top: 1px solid var(--line);
+}
+.sa-chat .bundle label {
+  display: grid;
+  grid-template-columns: auto 56px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap);
+  padding: 10px 0;
+  cursor: pointer;
+}
+.sa-chat .bundle input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.sa-chat .bundle input[type='checkbox']:disabled {
+  cursor: not-allowed;
+}
+.sa-chat .bundle img,
+.sa-chat .bundle .b-noimg {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.sa-chat .bundle li.off img,
+.sa-chat .bundle li.off .b-text,
+.sa-chat .bundle li.off .b-price {
+  opacity: 0.45;
+}
+.sa-chat .b-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.sa-chat .b-title {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.sa-chat .b-variant {
+  font-size: 0.8rem;
+  color: var(--brand);
+  font-weight: 600;
+}
+.sa-chat .b-tag {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #6b7280);
+}
+.sa-chat .b-tag.soldout {
+  color: #b42318;
+}
+.sa-chat .b-price {
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+.sa-chat .b-price s {
+  display: block;
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--muted, #6b7280);
+}
+.sa-chat .b-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.sa-chat .b-total {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8rem;
+  color: var(--muted, #6b7280);
+}
+.sa-chat .b-total strong {
+  font-size: 1.25rem;
+  color: var(--text);
+}
+.sa-chat .b-add {
+  min-height: var(--tap);
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+.sa-chat .b-add:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* iOS paints a button with no colour of its own system blue; in the web demo's browser these were dark. */
+.sa-chat .cart-btn,
+.sa-chat .suggestions button,
+.sa-chat .cart-head button {
+  color: var(--text);
+}
+/* "AVAILABILITY" is a few pixels wider than a label cell with the other cells' padding on an iPhone. */
+.sa-chat .compare th.row-label {
+  padding-inline: 8px;
+}
+/* Some apps' typography (Ionic's) makes headings medium; the web demo's was the browser's bold. */
+.sa-chat .bundle h3 {
+  font-weight: bold;
+}
+
+/* The line above the composer that says why checkout did not open. */
+.sa-chat .sa-notice {
+  margin: 0;
+  padding: 8px 16px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* The default quantity control */
+.sa-chat .sa-stepper {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--bg);
+}
+.sa-chat .sa-stepper button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 18px;
+}
+.sa-chat .sa-stepper button:disabled {
+  opacity: 0.4;
+}
+.sa-chat .sa-stepper output {
+  min-width: 26px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* DefaultLayout; an app's own layout does not use these. */
+.sa-chat.sa-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.sa-chat .sa-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.sa-chat .sa-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}

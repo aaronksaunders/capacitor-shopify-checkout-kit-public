@@ -1,0 +1,16 @@
+/*
+ * What Ridgeline adds to the assistant chat's stylesheet (`capacitor-shopify-assistant/react/styles.css`,
+ * loaded before this file): the Ionic frame around the chat.
+ */
+.sa-chat ion-content {
+  --background: var(--bg);
+}
+/* For a footer without an IonToolbar, which would otherwise leave this to the toolbar. */
+.sa-chat ion-footer {
+  padding-bottom: var(--ion-safe-area-bottom, 0px);
+  background: var(--bg);
+}
+/* The line above the composer, in the app's own muted grey. */
+.sa-chat .sa-notice {
+  color: var(--rl-text-muted);
+}

@@ -1,0 +1,108 @@
+appId: io.github.aaronksaunders.checkoutkitdemo
+name: Demo app screenshots of every screen
+---
+# Captures every screen of the demo app into ${OUT}/${PREFIX}-NN-name.png, for demo-app/screenshots/.
+# Walks the real error path too: checkout with the dev store workaround off fails with
+# storefront_password_required on a password-protected dev store, and the app shows its alert.
+# Nothing is bought. Set the device's light or dark mode before running.
+#   maestro --udid <device> test demo-app/maestro/screenshots.yaml -e OUT=$PWD/demo-app/screenshots -e PREFIX=ios-light
+- launchApp:
+    clearState: true
+# The skeleton shows while the first products load. On a fast network that is too short to catch,
+# so it is captured only when visible (throttle the emulator's network to see it).
+- runFlow:
+    when:
+      visible: 'Loading products'
+    commands:
+      - takeScreenshot: ${OUT}/${PREFIX}-00-loading
+- extendedWaitUntil:
+    visible: 'Product: .*'
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/${PREFIX}-01-home
+
+- scrollUntilVisible:
+    element: 'Product: The Complete Snowboard.*'
+    centerElement: true
+    timeout: 20000
+- tapOn: 'Product: The Complete Snowboard.*'
+- extendedWaitUntil:
+    visible: 'Color: Dawn'
+    timeout: 20000
+# A tap during Ionic's page transition can be lost on iOS.
+- waitForAnimationToEnd
+- tapOn: 'Color: Dawn'
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/${PREFIX}-02-product
+- tapOn: 'Add to cart.*'
+- extendedWaitUntil:
+    visible: 'Added to cart: .*'
+    timeout: 20000
+- takeScreenshot: ${OUT}/${PREFIX}-03-added-to-cart
+- tapOn: 'Cart, 1 item'
+- extendedWaitUntil:
+    visible: 'Cart \(1\)'
+    timeout: 20000
+- tapOn: 'Increase quantity of The Complete Snowboard'
+- extendedWaitUntil:
+    visible: 'Cart \(2\)'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/${PREFIX}-04-cart
+
+# Error path: the workaround is off after clearState.
+- tapOn: 'Check out securely'
+- extendedWaitUntil:
+    visible: 'Store is password-protected'
+    timeout: 45000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/${PREFIX}-05-error-password-store
+- tapOn: 'Open Settings'
+- tapOn: 'Dev store password workaround \(testing only\)'
+- extendedWaitUntil:
+    visible: '.*4\.\d+\.\d+.*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/${PREFIX}-06-settings
+- tapOn: 'Back'
+- waitForAnimationToEnd
+
+- tapOn: 'Check out securely'
+- extendedWaitUntil:
+    visible: 'Checkout'
+    timeout: 30000
+# Give Shopify's checkout page time to render inside the sheet.
+- extendedWaitUntil:
+    visible: '.*(Contact|Email|Delivery|Express checkout).*'
+    timeout: 30000
+    optional: true
+- takeScreenshot: ${OUT}/${PREFIX}-07-checkout-sheet
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: 'shopify_checkout_kit_close_button'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: 'Close Checkout'
+- extendedWaitUntil:
+    visible: 'Checkout closed. Your cart is saved.'
+    timeout: 15000
+- takeScreenshot: ${OUT}/${PREFIX}-08-checkout-closed
+- extendedWaitUntil:
+    notVisible: 'Checkout closed. Your cart is saved.'
+    timeout: 10000
+
+- tapOn: 'Decrease quantity of The Complete Snowboard'
+- extendedWaitUntil:
+    visible: 'Cart \(1\)'
+    timeout: 20000
+- tapOn: 'Remove The Complete Snowboard'
+- extendedWaitUntil:
+    visible: 'Your cart is empty'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/${PREFIX}-09-empty-cart

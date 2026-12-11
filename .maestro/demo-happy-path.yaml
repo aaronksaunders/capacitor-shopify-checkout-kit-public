@@ -1,0 +1,83 @@
+appId: io.github.aaronksaunders.checkoutkitdemo
+name: Demo app happy path (browse, pick a variant, cart, open and close checkout)
+tags:
+  - demo-app
+---
+# Ridgeline demo app (demo-app/): check the curated grid (no test products), open a product with
+# variants, pick one, add it, change the quantity in the cart, open the native checkout sheet, close
+# it without paying and see the "checkout closed" message with the cart kept. Nothing is bought.
+#
+# Needs: the demo app installed (see demo-app/README.md) as a test build (VITE_ENABLE_TEST_KNOBS=true
+# in demo-app/.env.local, for the Settings switch below), built with a store in demo-app/.env that
+# has Shopify's sample products, including "The Complete Snowboard" with a "Dawn" color. English
+# device language.
+# Run (from the repository root; folder runs skip it, see config.yaml):
+#   maestro --udid <device> test .maestro/demo-happy-path.yaml
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Product: .*'
+    timeout: 30000
+
+# The curated grid (demo-app/src/catalog.ts): six products, none of the store's test products.
+- assertVisible: '6 products'
+- assertNotVisible: 'Product: The Inventory Not Tracked Snowboard.*'
+- assertNotVisible: 'Product: The Minimal Snowboard.*'
+
+# Testing only: the store is a password-protected development store. Off after clearState.
+- tapOn: 'Settings'
+- tapOn: 'Dev store password workaround \(testing only\)'
+- tapOn: 'Back'
+# A tap during Ionic's page transition can be lost on iOS; let the transition finish first.
+- waitForAnimationToEnd
+
+- scrollUntilVisible:
+    element: 'Product: The Complete Snowboard.*'
+    centerElement: true
+    timeout: 20000
+- tapOn: 'Product: The Complete Snowboard.*'
+- extendedWaitUntil:
+    visible: 'Color: Dawn'
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn: 'Color: Dawn'
+- tapOn: 'Add to cart.*'
+- extendedWaitUntil:
+    visible: 'Cart, 1 item'
+    timeout: 20000
+- tapOn: 'Cart, 1 item'
+
+- extendedWaitUntil:
+    visible: 'Cart \(1\)'
+    timeout: 20000
+- assertVisible: 'Dawn.*'
+- tapOn: 'Increase quantity of The Complete Snowboard'
+- extendedWaitUntil:
+    visible: 'Cart \(2\)'
+    timeout: 20000
+
+- tapOn: 'Check out securely'
+# The native sheet's header. No app element reads exactly "Checkout".
+- extendedWaitUntil:
+    visible: 'Checkout'
+    timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: 'shopify_checkout_kit_close_button'
+      - tapOn:
+          id: 'shopify_checkout_kit_close_button'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: 'Close Checkout'
+      - tapOn: 'Close Checkout'
+
+# checkoutDismiss without checkoutComplete: the app's "checkout closed" path, cart kept.
+- extendedWaitUntil:
+    visible: 'Checkout closed. Your cart is saved.'
+    timeout: 15000
+- assertVisible: 'Cart \(2\)'

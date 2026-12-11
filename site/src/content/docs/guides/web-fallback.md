@@ -6,6 +6,7 @@ description: "What happens in a browser."
 **Checkout is not supported in a web app or PWA.** The web implementation exists only so that code shared with your native app runs in a browser, for example during `ionic serve`. In a browser:
 
 - `present` validates the URL and navigates the current page to it. The buyer leaves your app and no checkout events fire.
+- `presentCart` creates the cart from the browser, then navigates the same way. It never attaches a customer. It uses the settings of `configureStorefront`, which are kept in memory and validated as on iOS and Android.
 - `preload` validates the URL and emits `preloadStateChange` with `{ state: 'idle' }`.
 - `configure` and `getConfiguration` keep values in memory. `sdkVersion` is `web`.
 - `dismiss`, `clearPreload` and `respondToGeolocationRequest` do nothing.

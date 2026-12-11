@@ -1,0 +1,114 @@
+<!doctype html>
+<!--
+  The sample app's only page. main.ts finds controls by id; the Maestro flows in .maestro/ match them
+  by aria-label and match the section headings, so change them together.
+-->
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Checkout Kit Example</title>
+    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Checkout Kit Example</h1>
+      <p id="app-status" role="status">Starting…</p>
+
+      <section aria-labelledby="store-heading">
+        <h2 id="store-heading">Store</h2>
+        <p>
+          Store domain: <span id="store-domain-status">not set</span><br />
+          Storefront token: <span id="store-token-status">not set</span><br />
+          Storefront API version: <span id="api-version"></span>
+        </p>
+        <button type="button" id="load-products" aria-label="Load products">Load products</button>
+        <label class="checkbox">
+          <input type="checkbox" id="dev-store-workaround" />
+          Dev store password workaround (testing only)
+        </label>
+        <ul id="products" aria-label="Products"></ul>
+        <p id="cart-status" role="status"></p>
+      </section>
+
+      <section aria-labelledby="checkout-heading">
+        <h2 id="checkout-heading">Checkout actions</h2>
+        <label for="checkout-url">Paste checkout URL</label>
+        <input
+          type="url"
+          id="checkout-url"
+          aria-label="Checkout URL field"
+          enterkeyhint="done"
+          placeholder="https://{your-store}.myshopify.com/cart/c/…"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+        />
+
+        <label for="appearance-type">Appearance</label>
+        <select id="appearance-type" aria-label="Appearance picker">
+          <option value="storefront">storefront</option>
+          <option value="app">app</option>
+        </select>
+
+        <label for="color-scheme">Color scheme (app appearance)</label>
+        <select id="color-scheme" aria-label="Color scheme picker">
+          <option value="automatic">automatic</option>
+          <option value="light">light</option>
+          <option value="dark">dark</option>
+        </select>
+
+        <div class="buttons">
+          <button type="button" id="configure" aria-label="Configure">Configure</button>
+          <button type="button" id="preload" aria-label="Preload">Preload</button>
+          <button type="button" id="present" aria-label="Present">Present</button>
+          <button type="button" id="dismiss" aria-label="Dismiss">Dismiss</button>
+          <button type="button" id="present-then-dismiss" aria-label="Present, then dismiss after 3 s">
+            Present, then dismiss after 3 s
+          </button>
+          <button type="button" id="present-twice" aria-label="Present twice">Present twice</button>
+          <button type="button" id="clear-log" aria-label="Clear log">Clear log</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="orders-heading">
+        <h2 id="orders-heading">Orders</h2>
+        <p>
+          Sign in as a customer, then read their order history. Needs the shop and client IDs in
+          <code>.env</code> (see <code>.env.example</code>).
+        </p>
+        <div class="buttons">
+          <button type="button" id="sign-in" aria-label="Sign in">Sign in</button>
+          <button type="button" id="sign-out" aria-label="Sign out">Sign out</button>
+        </div>
+        <label for="sign-in-email">Email to prefill on sign-in (optional)</label>
+        <input type="email" id="sign-in-email" aria-label="Sign-in email field" placeholder="you@example.com" autocomplete="off" />
+        <label for="order-search">Search orders (blank for all)</label>
+        <input type="search" id="order-search" aria-label="Order search field" autocomplete="off" />
+        <div class="buttons">
+          <button type="button" id="load-orders" aria-label="Load orders">Load orders</button>
+          <button type="button" id="next-orders" aria-label="Next page of orders">Next page</button>
+          <button type="button" id="open-first-order" aria-label="Open newest order">Newest order in full</button>
+          <button type="button" id="load-profile" aria-label="Load profile">Load profile</button>
+          <button type="button" id="list-addresses" aria-label="List saved addresses">List addresses</button>
+          <button type="button" id="second-default" aria-label="Make second address default">Make second default</button>
+          <button type="button" id="delete-last-address" aria-label="Delete last address">Delete last address</button>
+        </div>
+        <label for="order-number">Where is my order? (order number)</label>
+        <input type="text" id="order-number" aria-label="Order number field" placeholder="#1042" autocomplete="off" />
+        <div class="buttons">
+          <button type="button" id="track-order" aria-label="Track order">Track order</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="log-heading">
+        <h2 id="log-heading">Event log (newest first)</h2>
+        <ul id="event-log" aria-label="Event log"></ul>
+      </section>
+    </main>
+
+    <script src="./main.ts" type="module"></script>
+  </body>
+</html>

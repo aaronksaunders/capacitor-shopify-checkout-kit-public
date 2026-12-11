@@ -1,0 +1,22 @@
+{
+  "productId": 8206745534599,
+  "title": "The Hidden Snowboard",
+  "handle": "the-hidden-snowboard",
+  "url": "https://test-store-sample.myshopify.com/products/the-hidden-snowboard",
+  "productType": "",
+  "image": "https://cdn.shopify.com/s/files/1/0685/0779/5591/files/Main_c8ff0b5d-c712-429a-be00-b29bd55cbc9d.jpg?v=1757543692",
+  "options": [],
+  "variants": [
+    {
+      "id": 43184917545095,
+      "options": [],
+      "price": "749.95",
+      "compareAtPrice": null,
+      "available": true,
+      "image": null,
+      "lowStock": null
+    }
+  ],
+  "selected": [],
+  "siblings": null
+}

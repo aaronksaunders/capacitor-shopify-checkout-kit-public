@@ -17,6 +17,9 @@ Build
 xcuserdata
 /.build
 /Packages
+# `/Packages` above is Swift Package Manager's folder. On a case-insensitive disk (macOS) it also
+# matches the repository's own `packages/`, which must be tracked.
+!/packages/
 xcuserdata/
 DerivedData/
 .swiftpm/configuration/registries.json

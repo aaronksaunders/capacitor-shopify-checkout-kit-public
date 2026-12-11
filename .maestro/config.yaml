@@ -1,0 +1,6 @@
+# Maestro workspace settings for `maestro test .maestro` (folder runs, as example-app's npm scripts do).
+# The demo app's flows target another app (demo-app/), so folder runs skip them. Run them by file:
+#   maestro test .maestro/demo-happy-path.yaml
+# Tags given with --exclude-tags are added to this list, not put in its place.
+excludeTags:
+  - demo-app

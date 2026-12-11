@@ -1,0 +1,47 @@
+{
+  "data": {
+    "cartLinesAdd": {
+      "cart": {
+        "id": "gid://shopify/Cart/Z2NwLXVzLWVhc3QxOjAxSFNZTlRIRVRJQw?key=0123456789abcdef",
+        "checkoutUrl": "https://example.myshopify.com/cart/c/Z2NwLXVzLWVhc3QxOjAxSFNZTlRIRVRJQw?key=0123456789abcdef",
+        "totalQuantity": 0,
+        "cost": {
+          "subtotalAmount": {
+            "amount": "0.0",
+            "currencyCode": "USD"
+          }
+        },
+        "lines": {
+          "nodes": [
+            {
+              "id": "gid://shopify/CartLine/line-1?cart=Z2NwLXVzLWVhc3QxOjAxSFNZTlRIRVRJQw",
+              "quantity": 0,
+              "cost": {
+                "amountPerQuantity": {
+                  "amount": "49.0"
+                }
+              },
+              "merchandise": {
+                "id": "gid://shopify/ProductVariant/44713213985049",
+                "title": "Medium / Blue",
+                "image": {
+                  "url": "https://cdn.shopify.com/s/files/synthetic/harness-blue.jpg"
+                },
+                "product": {
+                  "title": "Trail Harness"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "userErrors": [],
+      "warnings": [
+        {
+          "code": "MERCHANDISE_OUT_OF_STOCK",
+          "message": "The product 'Trail Harness - Medium / Blue' is already sold out."
+        }
+      ]
+    }
+  }
+}

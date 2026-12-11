@@ -12,7 +12,7 @@
 .compare td:first-child { font-weight: 600; white-space: nowrap; }
 .disclaimer { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
 .badges { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: 0 !important; }
-.badges a { text-decoration: none; display: inline-flex; }
+.badges a, .badges .pill { text-decoration: none; display: inline-flex; }
 .pill { font-size: 12px; line-height: 1; border-radius: 4px; overflow: hidden; border: 1px solid var(--sl-color-gray-5); }
 .pill span { padding: .35rem .5rem; }
 .pill .k { background: var(--sl-color-gray-6); color: var(--sl-color-gray-2); }
@@ -63,3 +63,14 @@
 .ci-band .ci-name { font-size: 1.9rem; font-weight: 750; color: #fff; margin: 0; letter-spacing: -0.01em; }
 .ci-band .ci-btn { margin-top: 1.25rem; background: #fff; color: #132d6e !important; }
 .ci-band .ci-btn:hover { background: #e6ecff; }
+
+/* Assistant page hero: two phone screenshots side by side, from swappable files. */
+.hero-pair { display: flex; gap: 1rem; justify-content: center; align-items: flex-start; }
+.hero-pair img { width: calc(50% - .5rem); max-width: 15rem; height: auto; border-radius: 22px; border: 1px solid var(--sl-color-gray-5); box-shadow: 0 10px 28px rgb(0 0 0 / .14); }
+.hero-pair img + img { margin-top: 2rem; }
+
+/* Assistant page, "The Chat Components": the pillar cards, not linked, with each crop shown whole. */
+.pillars.parts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.pillars.parts h3, .pillars.parts p { line-height: 1.5; }
+.parts .pillar img { height: auto; max-width: 26rem; margin: 0 auto; }
+.parts .pillar:hover { transform: none; box-shadow: none; }

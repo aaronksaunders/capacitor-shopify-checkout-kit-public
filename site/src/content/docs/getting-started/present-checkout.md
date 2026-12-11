@@ -36,6 +36,53 @@ else window.addEventListener('load', () => void initCheckout(), { once: true });
 
 `addListener` returns a handle. Call `handle.remove()` when you no longer need a listener, or `ShopifyCheckoutKit.removeAllListeners()` to remove them all.
 
+## Buy Now with `presentCart`
+
+If you do not keep a cart of your own, for example for a "Buy now" button, `presentCart` creates one and presents its checkout in one call. Call `configureStorefront` once at start-up (or `configureCustomerAccounts`, which carries the same settings), and add your listeners as above.
+
+```ts
+import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
+import type { PresentCartRejectCode } from 'capacitor-shopify-checkout-kit';
+
+/** Once at start-up. */
+export async function setUpBuyNow(): Promise<void> {
+  await ShopifyCheckoutKit.configureStorefront({
+    storeDomain: '{your-store}.myshopify.com',
+    storefrontAccessToken: 'your-public-storefront-token',
+  });
+}
+
+/** From a "Buy now" button. Disable the button until this settles. */
+export async function buyNow(variantId: string): Promise<void> {
+  try {
+    const { presented, cartId, customerAttached } = await ShopifyCheckoutKit.presentCart({
+      lines: [{ merchandiseId: variantId, quantity: 1 }],
+    });
+    console.log({ presented, cartId, customerAttached });
+  } catch (error) {
+    const code = (error as { code?: PresentCartRejectCode }).code;
+    if (code === 'REQUEST_FAILED') alert('Check your connection and try again.');
+    else if (code === 'CART_UPDATE_FAILED') alert('This item cannot be bought right now.');
+    else throw error;
+  }
+}
+```
+
+What to know:
+
+- `merchandiseId` is a [variant GID](/getting-started/before-you-start/#2-find-a-product-variant-id) and `quantity` a whole number from 1 to 2147483647. Anything else rejects `INVALID_OPTIONS` before any request.
+- A signed-in customer is attached to the cart, so checkout opens prefilled. Pass `attachCustomer: false` to turn that off. It also needs `configureCustomerAccounts` to name the same store domain as the cart (ignoring case); the customer's token is never sent to another store. If attaching fails for any reason, checkout still opens, anonymously, with `customerAttached: false`. It uses a second, new cart (and its `cartId`), because the first one may carry the customer even though attaching failed. If creating that cart fails, the call rejects. A signed-out buyer in an app that configures customer accounts takes this path too.
+- If the customer signs out after being attached but before checkout appears, nothing is presented and the call rejects `NOT_SIGNED_IN`; see [Customer sign-in](/guides/customer-sign-in/#sign-in-attach-check-out-sign-out).
+- On Android `presentCart` waits for customer account calls made before it, such as `getCustomerOrders`, because they run one at a time. On iOS it does not.
+- If nothing you asked for is in stock, the call rejects `CART_UPDATE_FAILED` with Shopify's reason and no checkout opens. If only some of it is, checkout opens with what is available and the result does not say what is missing, so check availability first if that matters.
+- The cart is recorded for [`checkPendingCheckout`](/guides/event-lifecycle/#orders-whose-checkoutcomplete-was-lost) when it is presented, so you do not pass a `cartId` yourself.
+- `presented: false` means a checkout was already open. The new cart exists but was not shown or recorded.
+- **Every call creates a new cart**, so a double tap creates two. Disable the button while the call is pending.
+- A rejection carries no `cartId`, even when the cart was created and presenting it failed (`INVALID_URL`, `NO_VIEW_CONTROLLER`, `NO_ACTIVITY` or `PRESENTATION_FAILED`).
+- In a browser it creates the cart and navigates the page to checkout, without a customer or events; see [The web fallback](/guides/web-fallback/).
+
+All reject codes are in the [API reference](/reference/api/#presentcart).
+
 ## Add Listeners After the Page Has Loaded
 
 On Android, Capacitor's bridge removes every plugin's listeners when the page starts loading: `BridgeWebViewClient.onPageStarted` calls `Bridge.reset()`, which calls `removeAllListeners()` on every plugin since [ionic-team/capacitor#7962](https://github.com/ionic-team/capacitor/pull/7962). `onPageStarted` can arrive after your early scripts have already called `addListener`. Then all listeners are gone, no checkout event reaches your code, and Logcat shows `No listeners found for event checkoutDismiss`.

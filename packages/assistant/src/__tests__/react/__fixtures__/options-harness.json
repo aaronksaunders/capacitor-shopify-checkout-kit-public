@@ -1,0 +1,166 @@
+{
+  "productId": 9000000000001,
+  "title": "Cushioned Dog Harness",
+  "handle": "cushioned-dog-harness",
+  "url": "https://pawpine.example.com/products/cushioned-dog-harness",
+  "productType": "",
+  "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Oxford-1.jpg?v=1793992102",
+  "options": [
+    {
+      "name": "Color",
+      "values": [
+        {
+          "value": "Oxford",
+          "swatch": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Oxford-1.jpg?v=1793992102"
+        },
+        {
+          "value": "Cocoa",
+          "swatch": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Cocoa-4.jpg?v=1775656273"
+        },
+        {
+          "value": "Retro",
+          "swatch": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Retro-5.jpg?v=1775656194"
+        },
+        {
+          "value": "Bubblegum",
+          "swatch": null
+        },
+        {
+          "value": "Lilac",
+          "swatch": null
+        },
+        {
+          "value": "Black",
+          "swatch": null
+        },
+        {
+          "value": "Navy",
+          "swatch": null
+        },
+        {
+          "value": "Moonstone",
+          "swatch": null
+        },
+        {
+          "value": "Spruce",
+          "swatch": null
+        }
+      ]
+    },
+    {
+      "name": "Harness Size",
+      "values": [
+        {
+          "value": "XS",
+          "swatch": null
+        },
+        {
+          "value": "S",
+          "swatch": null
+        },
+        {
+          "value": "M",
+          "swatch": null
+        },
+        {
+          "value": "L",
+          "swatch": null
+        }
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": 90000000000004,
+      "options": ["Oxford", "XS"],
+      "price": "38.40",
+      "compareAtPrice": "48.00",
+      "available": false,
+      "image": null,
+      "lowStock": null
+    },
+    {
+      "id": 90000000000005,
+      "options": ["Oxford", "S"],
+      "price": "38.40",
+      "compareAtPrice": "48.00",
+      "available": true,
+      "image": null,
+      "lowStock": null
+    },
+    {
+      "id": 90000000000006,
+      "options": ["Oxford", "M"],
+      "price": "38.40",
+      "compareAtPrice": "48.00",
+      "available": true,
+      "image": null,
+      "lowStock": null
+    },
+    {
+      "id": 90000000000007,
+      "options": ["Oxford", "L"],
+      "price": "38.40",
+      "compareAtPrice": "48.00",
+      "available": true,
+      "image": null,
+      "lowStock": null
+    },
+    {
+      "id": 90000000000008,
+      "options": ["Cocoa", "XS"],
+      "price": "38.40",
+      "compareAtPrice": "48.00",
+      "available": true,
+      "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Cocoa-4.jpg?v=1775656273",
+      "lowStock": null
+    },
+    {
+      "id": 90000000000009,
+      "options": ["Cocoa", "S"],
+      "price": "38.40",
+      "compareAtPrice": "48.00",
+      "available": true,
+      "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Cocoa-4.jpg?v=1775656273",
+      "lowStock": null
+    },
+    {
+      "id": 90000000000010,
+      "options": ["Cocoa", "M"],
+      "price": "38.40",
+      "compareAtPrice": "48.00",
+      "available": true,
+      "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Cocoa-4.jpg?v=1775656273",
+      "lowStock": null
+    },
+    {
+      "id": 90000000000011,
+      "options": ["Cocoa", "L"],
+      "price": "38.40",
+      "compareAtPrice": "48.00",
+      "available": true,
+      "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Cocoa-4.jpg?v=1775656273",
+      "lowStock": null
+    },
+    {
+      "id": 90000000000012,
+      "options": ["Retro", "XS"],
+      "price": "38.40",
+      "compareAtPrice": "48.00",
+      "available": true,
+      "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Retro-5.jpg?v=1775656194",
+      "lowStock": null
+    },
+    {
+      "id": 90000000000013,
+      "options": ["Retro", "S"],
+      "price": "38.40",
+      "compareAtPrice": "48.00",
+      "available": true,
+      "image": "https://cdn.shopify.com/s/files/1/0000/0000/0001/files/sample-Retro-5.jpg?v=1775656194",
+      "lowStock": null
+    }
+  ],
+  "selected": ["Oxford", "S"],
+  "siblings": null
+}

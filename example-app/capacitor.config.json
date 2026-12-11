@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.aaronksaunders.checkoutkitexample",
+  "appName": "example-app",
+  "webDir": "dist",
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false
+    }
+  }
+}

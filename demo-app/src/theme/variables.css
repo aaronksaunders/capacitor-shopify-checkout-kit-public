@@ -1,0 +1,49 @@
+/*
+ * Ridgeline brand colors on top of Ionic's palette. The accent repeats `brand.accent` and
+ * `brand.accentDark` from src/brand.ts. Dark mode follows the device (dark.system.css in main.tsx).
+ */
+:root {
+  --ion-color-primary: #2f55e4;
+  --ion-color-primary-rgb: 47, 85, 228;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #294bc9;
+  --ion-color-primary-tint: #4466e7;
+
+  --ion-font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Roboto', 'Segoe UI', sans-serif;
+
+  /* App tokens: spacing on a 4 px grid, radii and surfaces. */
+  --rl-space-1: 4px;
+  --rl-space-2: 8px;
+  --rl-space-3: 12px;
+  --rl-space-4: 16px;
+  --rl-space-5: 20px;
+  --rl-space-6: 24px;
+  --rl-space-8: 32px;
+  --rl-radius: 16px;
+  --rl-radius-sm: 10px;
+  --rl-surface: #f4f5f8;
+  --rl-surface-raised: #ffffff;
+  --rl-text-muted: #6b7280;
+  --rl-border: rgba(15, 23, 42, 0.08);
+  --rl-sale: #d4372c;
+  --rl-success: #1f9d61;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ion-color-primary: #7b97ff;
+    --ion-color-primary-rgb: 123, 151, 255;
+    --ion-color-primary-contrast: #0b1430;
+    --ion-color-primary-contrast-rgb: 11, 20, 48;
+    --ion-color-primary-shade: #6c85e0;
+    --ion-color-primary-tint: #88a1ff;
+
+    --rl-surface: #16181d;
+    --rl-surface-raised: #1d2027;
+    --rl-text-muted: #9ca3af;
+    --rl-border: rgba(255, 255, 255, 0.08);
+    --rl-sale: #ff6b5e;
+    --rl-success: #3ccf8e;
+  }
+}

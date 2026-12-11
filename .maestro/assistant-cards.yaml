@@ -1,0 +1,62 @@
+appId: io.github.aaronksaunders.checkoutkitdemo
+name: Demo app AI assistant cards (comparison table and bundle, depends on the model)
+tags:
+  - demo-app
+---
+# Ridgeline demo app (demo-app/), the /assistant screen: ask for a comparison table of two
+# snowboards, then what goes with one of them, and screenshot both replies. Nothing is bought.
+#
+# Not a gate: whether the table and the "Complete the order" card appear is up to the language model,
+# so the flow asserts only that each reply ends. Look at the screenshots.
+#
+# Needs: the same as assistant-ui.yaml, with Shopify's sample snowboards in the store.
+#
+# Run (from the repository root; folder runs skip it, see config.yaml):
+#   maestro --udid <device> test .maestro/assistant-cards.yaml
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Product: .*'
+    timeout: 30000
+- tapOn: 'Shopping assistant'
+- extendedWaitUntil:
+    visible: '.*Ask .* anything…'
+    timeout: 20000
+- waitForAnimationToEnd
+
+- tapOn: '.*Ask .* anything…'
+- inputText: 'Compare The Complete Snowboard and The Collection Snowboard: Liquid in a comparison table'
+- tapOn: 'Send'
+- extendedWaitUntil:
+    visible: 'Stop'
+    timeout: 5000
+    optional: true
+- extendedWaitUntil:
+    visible: 'Send'
+    timeout: 180000
+- waitForAnimationToEnd
+- takeScreenshot: assistant-cards-1-compare-end
+# The table is above the model's closing text.
+- swipe:
+    start: '50%, 30%'
+    end: '50%, 75%'
+- waitForAnimationToEnd
+- takeScreenshot: assistant-cards-2-compare-table
+
+- tapOn: '.*Ask .* anything…'
+- inputText: 'What goes with The Complete Snowboard?'
+- tapOn: 'Send'
+- extendedWaitUntil:
+    visible: 'Stop'
+    timeout: 5000
+    optional: true
+- extendedWaitUntil:
+    visible: 'Send'
+    timeout: 180000
+- waitForAnimationToEnd
+- takeScreenshot: assistant-cards-3-bundle-end
+- swipe:
+    start: '50%, 30%'
+    end: '50%, 75%'
+- waitForAnimationToEnd
+- takeScreenshot: assistant-cards-4-bundle-card

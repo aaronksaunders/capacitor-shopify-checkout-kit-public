@@ -13,13 +13,14 @@ description: "Install the plugin in a Capacitor 8 or 9 app."
 6. Optional: [let customers sign in](/guides/customer-sign-in/) so checkout opens with their details filled in (guide). It needs a Customer Account API client in your store and, on Android, your shop ID in `variables.gradle`.
 7. If something goes wrong, see [Troubleshooting](/help/troubleshooting/) (guide).
 
-The [user guide](/getting-started/overview/) covers each step in detail. This page is the reference: installation, configuration, platform differences, limitations and the API.
+The [user guide](/getting-started/overview/) covers each step in detail. For a full storefront built on the plugin (Ionic React, product grid to native checkout), see the [Ridgeline demo app](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/demo-app/README.md). This page is the reference: installation, configuration, platform differences, limitations and the API.
 
 ## Compatibility
 
 | Plugin version | Capacitor | Checkout Kit (iOS) | Checkout Kit (Android) | Minimum iOS | Minimum Android | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.2.x | 8 or 9 | 4.2.0 or later 4.x | 4.1.1 | 16.0 | API 26 | Active |
+| 0.3.x | 8 or 9 | 4.2.0 or later 4.x | 4.1.1 | 16.0 | API 26 | Active |
+| 0.2.0 | 8 or 9 | 4.2.0 or later 4.x | 4.1.1 | 16.0 | API 26 | Superseded |
 | 0.1.0 to 0.1.2 | 9 | 4.2.0 or later 4.x | 4.1.1 | 16.0 | API 26 | Superseded |
 
 From 0.2.0, one plugin version works with both Capacitor 8 and Capacitor 9; there is nothing to choose when you install it. Capacitor 8 apps need two settings raised first, see [Capacitor 8](/getting-started/installation/#capacitor-8). Capacitor 7 and older are not supported.
@@ -64,7 +65,7 @@ Nothing else differs: the plugin, its API and the steps below are the same for C
 In your app:
 
 ```bash
-npm install capacitor-shopify-checkout-kit
+npm install capacitor-shopify-checkout-kit@beta
 npm run build   # your app's web build
 npx cap sync
 ```

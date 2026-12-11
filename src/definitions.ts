@@ -181,6 +181,8 @@ export interface CheckoutConfiguration {
  * - `NO_ACTIVITY` (Android): from `present` and `preload`.
  * - `PRESENTATION_FAILED` (iOS): from `present`.
  *
+ * `presentCart` rejects with the codes of `present` too, besides its own (`PresentCartRejectCode`).
+ *
  * This is not `CheckoutErrorCode`, which `checkoutFail` events carry.
  *
  * @since 0.1.0
@@ -513,7 +515,7 @@ export type ShopifyCheckoutKitEventName =
  * @since 0.1.0
  */
 export interface StorefrontOptions {
-  /** The store's `*.myshopify.com` domain, host only. */
+  /** The store's `*.myshopify.com` domain, host only: no scheme, path or port. */
   storeDomain: string;
   /** Public Storefront API access token. */
   storefrontAccessToken: string;
@@ -554,6 +556,95 @@ export interface PendingCheckoutResult {
 }
 
 /**
+ * One line of the cart `presentCart` creates.
+ *
+ * @since 0.3.0
+ */
+export interface CartLineInput {
+  /**
+   * The product variant to buy: `gid://shopify/ProductVariant/` followed by the variant's numeric ID.
+   * Anything else (a bare number, a product GID, an empty string) rejects `INVALID_OPTIONS`.
+   *
+   * @example 'gid://shopify/ProductVariant/44713213985049'
+   */
+  merchandiseId: string;
+  /**
+   * How many to buy: a whole number from 1 to 2147483647 (the largest GraphQL `Int`). `0`, negatives,
+   * fractions, strings and larger numbers reject `INVALID_OPTIONS`.
+   */
+  quantity: number;
+}
+
+/**
+ * Options for `presentCart`.
+ *
+ * @since 0.3.0
+ */
+export interface PresentCartOptions {
+  /** The cart's lines, at least one. An empty or missing array rejects `INVALID_OPTIONS`. */
+  lines: CartLineInput[];
+  /**
+   * Attach the signed-in customer to the cart before presenting it, so checkout opens with their details
+   * filled in. Only `false` turns it off. Ignored on the web, which has no customer accounts.
+   *
+   * @default true
+   */
+  attachCustomer?: boolean;
+  /** Passed to `present`; see `PresentOptions.linkAction`. */
+  linkAction?: CheckoutLinkAction;
+}
+
+/**
+ * Result of `presentCart`.
+ *
+ * @since 0.3.0
+ */
+export interface PresentCartResult extends PresentResult {
+  /**
+   * The cart that was created (`gid://shopify/Cart/...`). Also reported when `presented` is `false`:
+   * the cart exists either way, but it is only recorded for `checkPendingCheckout` when it was presented.
+   * When attaching failed, this is the second cart, created for anonymous checkout.
+   */
+  cartId: string;
+  /**
+   * The checkout URL to present: the one attaching returned when `customerAttached`, else that of the cart
+   * `cartId`. It was not shown when `presented` is `false`.
+   */
+  checkoutUrl: string;
+  /**
+   * `true` when the signed-in customer was attached. `false` when `attachCustomer` is `false`, customer
+   * accounts are not configured or are configured for another store than the cart's, nobody is signed in,
+   * attaching failed (any reason; checkout then opens anonymously, with a new cart), and always on the web.
+   */
+  customerAttached: boolean;
+}
+
+/**
+ * Codes `presentCart` rejects with, beyond those of `present` (`CheckoutRejectCode`).
+ *
+ * - `INVALID_OPTIONS`: `lines` is missing or empty, or a line has a bad `merchandiseId` or `quantity`
+ *   (see `CartLineInput`). Checked before anything else, so no request is made.
+ * - `NOT_CONFIGURED`: neither `configureStorefront` nor `configureCustomerAccounts` was called since the
+ *   app started (on the web, `configureStorefront` since the page loaded). No request is made.
+ * - `REQUEST_FAILED`: `cartCreate` failed: network, a non-2xx status or GraphQL `errors`.
+ * - `CART_UPDATE_FAILED`: `cartCreate` answered with `userErrors` (for example an unknown variant),
+ *   without a cart or checkout URL, or with an empty cart because nothing asked for is in stock. The
+ *   message then carries Shopify's reason.
+ * - `NOT_SIGNED_IN` (iOS and Android): the customer was attached, but was no longer signed in when checkout
+ *   was about to be presented. Nothing is presented. Call again for an anonymous checkout.
+ *
+ * A failed attach does not reject by itself: a new cart is created and presented anonymously, with
+ * `customerAttached: false`. Only creating that cart can fail the call (`REQUEST_FAILED`,
+ * `CART_UPDATE_FAILED`).
+ *
+ * A rejection carries no `cartId`, also when the cart was already created and presenting it failed.
+ *
+ * @since 0.3.0
+ */
+export type PresentCartRejectCode =
+  'INVALID_OPTIONS' | 'NOT_CONFIGURED' | 'REQUEST_FAILED' | 'CART_UPDATE_FAILED' | 'NOT_SIGNED_IN';
+
+/**
  * Where the customer sign-in page is shown.
  *
  * - `embedded` (default): a web view inside the app. The customer never leaves the app and sees no
@@ -592,7 +683,7 @@ export interface CustomerAccountOptions {
   storeDomain: string;
   /**
    * Public Storefront API access token, used for `attachCustomerToCart` and `signOutCustomer`, and by
-   * `checkPendingCheckout` when `configureStorefront` was not called.
+   * `checkPendingCheckout` and `presentCart` when `configureStorefront` was not called.
    */
   storefrontAccessToken: string;
   /** API version for the Storefront and Customer Account APIs. Default `2026-10`. */
@@ -1374,20 +1465,65 @@ export interface ShopifyCheckoutKitPlugin {
   respondToGeolocationRequest(options: GeolocationResponseOptions): Promise<void>;
 
   /**
-   * Sets the Storefront API settings `checkPendingCheckout` uses to look up carts. Not needed when
+   * Sets the Storefront API settings `checkPendingCheckout` and `presentCart` use. Not needed when
    * you call `configureCustomerAccounts`, whose settings are used otherwise. Resolves without a
-   * network request. Rejects `INVALID_OPTIONS`; resolves and does nothing on the web.
+   * network request. Rejects `INVALID_OPTIONS` when the domain or token is missing or the domain has a
+   * scheme, path or port, on every platform. On the web the settings are kept in memory for `presentCart`
+   * only (lost when the page reloads); `checkPendingCheckout` still reports `none` there.
    *
    * @since 0.1.0
    */
   configureStorefront(options: StorefrontOptions): Promise<void>;
 
   /**
+   * One-shot "buy now": creates a Storefront API cart with `lines` (`cartCreate`), attaches the
+   * signed-in customer when there is one, then presents its checkout as `present` does, passing the
+   * new `cartId` so `checkPendingCheckout` can follow it up.
+   *
+   * In order:
+   *
+   * 1. Validates `options` (`INVALID_OPTIONS`) and the configuration (`NOT_CONFIGURED`), with no request.
+   * 2. Creates the cart with the settings of `configureStorefront`, else of `configureCustomerAccounts`.
+   *    If none of the units asked for is in stock, rejects `CART_UPDATE_FAILED` and presents nothing. If
+   *    only some are, checkout opens with those, and the result does not say which are missing.
+   * 3. Unless `attachCustomer` is `false`, when customer accounts are configured, attaches the customer as
+   *    `attachCustomerToCart` does. This happens only when the `storeDomain` of `configureCustomerAccounts`
+   *    equals the one the cart was created on (ignoring case); otherwise nothing is attached, so the
+   *    customer's token is never sent to a different store.
+   * 4. If attaching fails for any reason (signed out, expired session, network, user errors), that cart is
+   *    not presented, because it may carry the customer anyway (Shopify can apply the change and the reply get
+   *    lost). A second cart is created with the same lines and presented anonymously, with
+   *    `customerAttached: false` and its own `cartId`; if creating it fails, the call rejects with that error.
+   *    An expired session still emits `customerSessionChange` `expired`.
+   * 5. Just before presenting an attached cart, checks that the same customer is still signed in. If not (a
+   *    sign-out ran meanwhile), nothing is presented or recorded, the plugin tries to remove the customer from
+   *    the cart, and the call rejects `NOT_SIGNED_IN`.
+   * 6. Presents the URL attaching returned, or else the anonymous cart's, with `linkAction`.
+   *
+   * Android runs `presentCart`'s requests one at a time with the other customer account calls, so it waits
+   * for those made before it (a slow `getCustomerOrders` delays checkout). iOS does not queue it.
+   *
+   * Resolves `{ presented, cartId, checkoutUrl, customerAttached }` when presentation starts; follow the
+   * outcome through the `checkout*` events. `presented: false` (a checkout is already open) still
+   * created a cart, which is then not recorded for `checkPendingCheckout`. Every call creates a new cart
+   * (two when attaching fails, also for a signed-out buyer when customer accounts are configured),
+   * so a double tap creates two (the second call normally resolves `presented: false`); disable your
+   * button while the call is pending.
+   *
+   * Rejects with a `PresentCartRejectCode`, or with `present`'s codes (`CheckoutRejectCode`) once the
+   * cart exists; neither rejection carries the `cartId`. On the web it never attaches a customer and, like `present`, navigates the page to
+   * checkout.
+   *
+   * @since 0.3.0
+   */
+  presentCart(options: PresentCartOptions): Promise<PresentCartResult>;
+
+  /**
    * Finds out whether the last checkout presented with a `cartId` placed an order that the app
    * never heard about. `checkoutComplete` can be lost when the system ends the app while the buyer
    * approves the payment in another app, or when the buyer closes the sheet before checkout reports
    * the order. Closing while it says "Processing" is not enough on its own: in a test on iOS the
-   * event still arrived. A real lost order has not been reproduced yet.
+   * event still arrived. A real lost order has been tested on iOS and Android.
    *
    * The plugin records the `cartId` when the checkout is presented and deletes the record when it
    * delivers `checkoutComplete` to a listener. This method asks the Storefront API whether the
@@ -1489,6 +1625,9 @@ export interface ShopifyCheckoutKitPlugin {
    * request fails (`REQUEST_FAILED`, although Shopify may have applied it), or when
    * `configureCustomerAccounts` with different settings ran while it was in flight: in those cases
    * call `signOutCustomer({ cartId })` again after the attach has settled.
+   *
+   * A `presentCart` still in flight needs nothing from you: it does not present a cart for a customer who
+   * has signed out (it rejects `NOT_SIGNED_IN`, or presents a new anonymous cart if attaching failed).
    *
    * Preload again afterwards if you want a cached checkout. Rejects `NOT_CONFIGURED`, or on Android
    * `REQUEST_FAILED` for an unexpected native error; web rejects `UNIMPLEMENTED`.

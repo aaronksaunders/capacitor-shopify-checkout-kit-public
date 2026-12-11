@@ -1,0 +1,32 @@
+{
+  "name": "checkout-kit-example",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sample app for capacitor-shopify-checkout-kit",
+  "type": "module",
+  "scripts": {
+    "start": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "plugin:refresh": "node scripts/refresh-plugin.mjs",
+    "sync": "npm run plugin:refresh && npm run build && cap sync",
+    "maestro:ios": "maestro --platform ios test ../.maestro",
+    "maestro:android": "maestro --platform android test ../.maestro",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "capacitor-shopify-checkout-kit": "file:.."
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "vitest": "^5.1.2"
+  },
+  "license": "MIT"
+}

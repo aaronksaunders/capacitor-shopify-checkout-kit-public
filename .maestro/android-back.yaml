@@ -1,0 +1,61 @@
+appId: io.github.aaronksaunders.checkoutkitdemo
+name: Demo app Android back button
+tags:
+  - demo-app
+---
+# Ridgeline demo app (demo-app/), Android only: the back button closes the assistant's cart drawer, then
+# goes back a screen, and on the home screen puts the app in the background. No language model is
+# involved and nothing is bought.
+#
+# Needs: the same as assistant-ui.yaml.
+#
+# Run (from the repository root; folder runs skip it, see config.yaml):
+#   maestro --udid <emulator> test .maestro/android-back.yaml
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Product: .*'
+    timeout: 30000
+
+# A product page goes back to the home screen.
+- tapOn: 'Product: The Complete Snowboard.*'
+- extendedWaitUntil:
+    visible: 'Add to cart.*'
+    timeout: 20000
+- waitForAnimationToEnd
+- back
+- extendedWaitUntil:
+    visible: 'Shop all'
+    timeout: 10000
+- waitForAnimationToEnd
+
+- tapOn: 'Shopping assistant'
+- extendedWaitUntil:
+    visible: '.*Ask .* anything…'
+    timeout: 20000
+- waitForAnimationToEnd
+
+# The first press closes the drawer and stays on the chat.
+- tapOn: 'Items in the assistant.s cart: 0'
+- assertVisible: 'Your cart'
+- takeScreenshot: back-1-drawer
+- back
+- waitForAnimationToEnd
+- assertNotVisible: 'Your cart'
+- assertVisible: '.*Ask .* anything…'
+- takeScreenshot: back-2-drawer-closed
+
+# The next one goes home.
+- back
+- extendedWaitUntil:
+    visible: 'Shop all'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: back-3-home
+
+# On the home screen there is nowhere to go back to.
+- back
+- extendedWaitUntil:
+    notVisible: 'Shop all'
+    timeout: 10000
+- takeScreenshot: back-4-background

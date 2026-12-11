@@ -1,0 +1,80 @@
+appId: io.github.aaronksaunders.checkoutkitdemo
+name: Demo app AI assistant product links open in the app (Android)
+tags:
+  - demo-app
+---
+# Ridgeline demo app (demo-app/), Android only: a product card's link in the assistant opens the app's
+# own product screen, and the Android back button returns to the chat as it was. No language model is
+# involved and nothing is bought.
+#
+# Needs: the same as assistant-ui.yaml.
+#
+# Run (from the repository root; folder runs skip it, see config.yaml):
+#   maestro --udid <emulator> test .maestro/assistant-product-link.yaml
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Product: .*'
+    timeout: 30000
+- tapOn: 'Shopping assistant'
+- extendedWaitUntil:
+    visible: '[0-9]+\+? products'
+    timeout: 30000
+- waitForAnimationToEnd
+
+- tapOn: 'View The Complete Snowboard'
+# The product screen: its own "Add to cart" bar, and none of the chat.
+- extendedWaitUntil:
+    visible: 'Add to cart.*'
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible: '.*Ask .* anything…'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: link-1-product
+
+- back
+- extendedWaitUntil:
+    visible: '.*Ask .* anything…'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: link-2-back-in-chat
+
+# With the chat's cart drawer open underneath, back on the product screen still returns to the chat.
+- tapOn: 'Items in the assistant.s cart: 0'
+- assertVisible: 'Your cart'
+- tapOn: 'View The Complete Snowboard'
+- extendedWaitUntil:
+    notVisible: '.*Ask .* anything…'
+    timeout: 10000
+- waitForAnimationToEnd
+- back
+- extendedWaitUntil:
+    visible: '.*Ask .* anything…'
+    timeout: 10000
+- waitForAnimationToEnd
+- assertVisible: 'Your cart'
+- takeScreenshot: link-3-drawer-still-open
+# The next press closes the drawer, and stays on the chat.
+- back
+- waitForAnimationToEnd
+- assertNotVisible: 'Your cart'
+- assertVisible: '.*Ask .* anything…'
+
+# Adding on the product screen fills the assistant's cart.
+- tapOn: 'View The Complete Snowboard'
+- extendedWaitUntil:
+    visible: 'Add to cart.*'
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn: 'Add to cart.*'
+- extendedWaitUntil:
+    visible: '.*Added to the chat.s cart.*'
+    timeout: 30000
+- takeScreenshot: link-4-added
+- back
+- extendedWaitUntil:
+    visible: 'Items in the assistant.s cart: 1'
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: link-5-chat-cart

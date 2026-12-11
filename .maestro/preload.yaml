@@ -1,0 +1,21 @@
+appId: io.github.aaronksaunders.checkoutkitexample
+name: Preload logs a preload state change
+---
+# Run: maestro test .maestro/preload.yaml
+# Any https URL produces a state change. Override with -e CHECKOUT_URL=... to preload a real cart.
+- runFlow: subflows/launch.yaml
+- runFlow:
+    file: subflows/enter-url.yaml
+    env:
+      URL: "${typeof CHECKOUT_URL !== 'undefined' ? CHECKOUT_URL : 'https://checkout-kit-e2e-no-such-store.myshopify.com/cart/c/preload'}"
+- scrollUntilVisible:
+    element: 'Preload'
+    centerElement: true
+- tapOn: 'Preload'
+# Events are newer than the result, so they are above it in the log.
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} preloadStateChange'
+    timeout: 30000
+- scrollUntilVisible:
+    element: '\d\d:\d\d:\d\d\.\d{3} preload resolved'
+    timeout: 30000

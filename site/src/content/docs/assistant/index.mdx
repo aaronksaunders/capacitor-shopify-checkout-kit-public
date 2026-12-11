@@ -1,0 +1,236 @@
+---
+title: AI Shopping Assistant for Capacitor Shopify Apps (Preview)
+description: A chat assistant for Capacitor apps that searches a Shopify store's catalog, fills a real cart and opens Shopify's native checkout.
+template: splash
+editUrl: false
+hero:
+  image:
+    html: '<div class="hero-pair"><img src="screens/added.webp" width="540" height="1174" alt="The assistant in the iOS sample app, with its cart drawer open on a snowboard that was just added" /><img src="screens/checkout.webp" width="540" height="1174" alt="Shopify checkout open in a native sheet on iOS, started from the chat" /></div>'
+  tagline: Shoppers ask for what they want, get real products from your Shopify store, add them to a real cart in the chat and check out in a native sheet without leaving your app.
+  actions:
+    - text: Talk to Us About It
+      link: https://www.clearlyinnovative.com/contact
+      icon: right-arrow
+    - text: See the Checkout Plugin
+      link: ../
+      icon: right-arrow
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import meta from '../../../data/meta.json';
+
+<div class="badges">
+  <span class="pill"><span class="k">status</span><span class="v">Preview</span></span>
+  <span class="pill"><span class="k">tested on</span><span class="v">iOS and Android</span></span>
+  <a class="pill" href="../"><span class="k">checkout</span><span class="v">Checkout Kit plugin</span></a>
+  <a class="pill" href="https://www.clearlyinnovative.com"><span class="k">Built by</span><span class="v">Clearly Innovative</span></a>
+</div>
+
+<p class="maintainer">
+  Maintained by <a href="https://github.com/aaronksaunders">{meta.author}</a> at <a href="https://www.clearlyinnovative.com">Clearly Innovative</a>. <a href={`${meta.repository}/issues`}>Report an issue</a>.
+</p>
+
+:::note
+This is a preview release. The chat runs through a server that you host: [build your own](build-your-own-server/) in any language, or start from the [reference server](https://github.com/aaronksaunders/shopify-ai-assistant-demo).
+:::
+
+## From Question to Checkout, in the Chat
+
+{/* Screenshots live in site/public/assistant/screens/. Replace a file, keeping its name and the 540x1174 size, to update the page. */}
+
+<div class="pillars">
+  <a class="pillar" href="#the-chat-components">
+    <img src="screens/search.webp" alt="Product cards in the chat with photos, prices and Add to cart buttons, followed by the assistant's summary" width="540" height="1174" loading="lazy" />
+    <div><h3>1. Ask for a Product</h3><p>The assistant searches the store's catalog and answers with products, photos and prices, not just a paragraph of text.</p></div>
+  </a>
+  <a class="pillar" href="#how-you-wire-it-up">
+    <img src="screens/added.webp" alt="The cart drawer open over the chat, holding one snowboard, with a checkout button" width="540" height="1174" loading="lazy" />
+    <div><h3>2. Add It to a Real Cart</h3><p>Tap a button or say "add it in Ice": that variant goes into a Shopify Storefront cart on the device. Sold-out options are crossed out.</p></div>
+  </a>
+  <a class="pillar" href="../getting-started/present-checkout/">
+    <img src="screens/checkout.webp" alt="Shopify checkout in a native sheet on iOS" width="540" height="1174" loading="lazy" />
+    <div><h3>3. Check Out Natively</h3><p>"Check out now" opens Shopify's own checkout in a native sheet over the chat, through the Checkout Kit plugin.</p></div>
+  </a>
+</div>
+
+## The Chat Components
+
+The package includes this chat as a **reference UI**, a React component you can use as it is, restyle, or [replace entirely](replace-the-ui/). Each piece below is part of it.
+
+<div class="pillars parts not-content">
+  <div class="pillar">
+    <div><h3>Welcome Shelf and Suggestion Chips</h3><p>Before the first message, shoppers see the store's best sellers and a few questions they can tap instead of typing.</p></div>
+    <img src="screens/components/welcome.webp" alt='A Best Sellers shelf of two snowboards above four suggested questions' width="720" height="701" loading="lazy" />
+  </div>
+  <div class="pillar">
+    <div><h3>Product Cards with Quick Add</h3><p>Photo, name and price for each result. A product with one variant goes into the cart in one tap; one with options opens the picker.</p></div>
+    <img src="screens/components/product-cards.webp" alt='Two product cards side by side, each with a price and an Add to cart button' width="720" height="537" loading="lazy" />
+  </div>
+  <div class="pillar">
+    <div><h3>Options Picker</h3><p>Buttons for each color or size. Sold-out choices are crossed out, and the card says whether the selected one is in stock.</p></div>
+    <img src="screens/components/options-picker.webp" alt='Five color buttons with Powder selected and Dawn crossed out, above an Add to cart button' width="720" height="484" loading="lazy" />
+  </div>
+  <div class="pillar">
+    <div><h3>Comparison Table</h3><p>Products side by side with price and options, and one marked "Our pick". Swipe sideways for the rest.</p></div>
+    <img src="screens/components/comparison.webp" alt='A comparison table with The Complete Snowboard highlighted as Our pick next to a second snowboard' width="720" height="549" loading="lazy" />
+  </div>
+  <div class="pillar">
+    <div><h3>"Complete the Order" Bundle</h3><p>Items the store recommends alongside a product. Untick any, check the total and add the rest together.</p></div>
+    <img src="screens/components/bundle.webp" alt='A checklist of five snowboards with prices, a total and an Add all to cart button' width="720" height="824" loading="lazy" />
+  </div>
+  <div class="pillar">
+    <div><h3>Cart Drawer</h3><p>Opens after an add, showing what is in the cart and a button to check out.</p></div>
+    <img src="screens/components/cart-drawer.webp" alt='A cart drawer holding one snowboard, with a checkout button' width="720" height="438" loading="lazy" />
+  </div>
+  <div class="pillar">
+    <div><h3>Native Checkout Sheet</h3><p>Shopify's own checkout in a native sheet over the chat. Close it and the cart is still there.</p></div>
+    <img src="screens/components/checkout.webp" alt='The Shopify checkout form with contact and delivery fields in a native sheet' width="720" height="955" loading="lazy" />
+  </div>
+  <div class="pillar">
+    <div><h3>Dark Mode</h3><p>The chat, its cards and the cart drawer have a dark theme.</p></div>
+    <img src="screens/components/dark-mode.webp" alt='The options picker and cart drawer in dark colors' width="720" height="716" loading="lazy" />
+  </div>
+</div>
+
+## Three Parts
+
+<CardGrid>
+  <Card title="The Client Package" icon="puzzle">
+    `capacitor-shopify-assistant`: the cart, the two actions the model can run on the device (add to cart and check out) and the options for a [TanStack AI](https://tanstack.com/ai) chat client, with a reference chat UI that you can [replace](replace-the-ui/).
+  </Card>
+  <Card title="The Chat Server" icon="setting">
+    Runs the model and reads the store: product search, details, comparisons, categories and recommendations, plus policy answers from the store's own data. The model key stays on the server.
+  </Card>
+  <Card title="The Reference Chat UI" icon="laptop">
+    `<AssistantChat>`, a React component (no Ionic needed) with the store's branding, a shelf of products before the first message, product, option, comparison and bundle cards, and a cart drawer.
+  </Card>
+</CardGrid>
+
+## How You Wire It Up
+
+Install the package and the checkout plugin:
+
+```sh
+npm install capacitor-shopify-checkout-kit@beta capacitor-shopify-assistant@beta
+```
+
+The [install section of the guide](replace-the-ui/#2-install) lists the peer dependencies. This is what using it looks like:
+
+```ts
+import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
+import { createAssistant, createSessionTokenSource } from 'capacitor-shopify-assistant';
+
+export const assistant = createAssistant({
+  plugin: ShopifyCheckoutKit,
+  storefront: {
+    storeDomain: 'your-store.myshopify.com',
+    storefrontAccessToken: 'your public Storefront API token',
+  },
+  endpoint: 'https://your-server.example/api/chat',
+  getSessionToken: createSessionTokenSource({ url: 'https://your-server.example/api/session' }),
+  forwardedProps: { store: 'your-store.myshopify.com' },
+});
+
+await assistant.start();
+
+// Then show the reference UI, or pass assistant.chatOptions to useChat and draw your own.
+```
+
+```tsx
+import { AssistantChat } from 'capacitor-shopify-assistant/react';
+import 'capacitor-shopify-assistant/react/styles.css';
+
+<AssistantChat assistant={assistant} fallback={{ name: 'My Store' }} />;
+```
+
+## Make It Yours, or Replace It
+
+<CardGrid>
+  <Card title="Restyle" icon="pencil">
+    Set CSS variables for the accent color, font, corners and surfaces, and pass your own wording.
+  </Card>
+  <Card title="Swap Parts" icon="puzzle">
+    Bring your own page layout, product card or quantity control, and open product links on your own screen.
+  </Card>
+  <Card title="Replace It All" icon="rocket">
+    The cart, tools and checkout need no React. Build your own UI in any framework.
+  </Card>
+</CardGrid>
+
+<LinkCard title="Replace the Chat UI" description="The complete guide: server contract, tool results, cart, checkout, errors, native setup and a working custom UI." href="replace-the-ui/" />
+
+## Everything in the Box
+
+<CardGrid>
+  <Card title="Cards Built From Store Data" icon="approve-check">
+    The model decides when to show something and for which product. The prices, options, photos and variant IDs on a card come from the store, not from the model's text.
+  </Card>
+  <Card title="A Cart That Survives" icon="list-format">
+    The cart is saved on the device and restored on the next launch. An order that completed while the app was not running is still reported.
+  </Card>
+  <Card title="Signed-In Checkout" icon="seti:lock">
+    If a customer is signed in through the plugin, the assistant attaches them to the cart before checkout opens.
+  </Card>
+  <Card title="Policies and FAQs" icon="open-book">
+    Returns, shipping and contact questions are answered from the store's own policies, when the store has filled them in and offers Shopify's UCP endpoint.
+  </Card>
+  <Card title="Limits on the Server" icon="warning">
+    The server caps reply length, message length and daily requests per IP address, and uses session tokens, an origin allowlist and rate limits to slow down abuse. None of this is a login.
+  </Card>
+  <Card title="Your Choice of Model" icon="rocket">
+    The server runs on Claude or a local Ollama model.
+  </Card>
+</CardGrid>
+
+## Why Not Just Add a Web Chat Widget?
+
+<div class="compare">
+
+|  | A chat widget in your WebView | This assistant |
+| --- | --- | --- |
+| What an answer looks like | Depends on the widget, often text and links | Product cards, pickers and comparisons built from store data |
+| Adding to the cart | Depends on the widget | From a card or by asking, into a Storefront cart on the device |
+| Checkout | A web page | Shopify's checkout in a native sheet over the chat |
+| Look | The widget's own | A screen in your app with the store's branding, light and dark |
+
+</div>
+
+## See It in Action
+
+<div class="shots">
+  <figure><img src="screens/welcome.webp" alt="A greeting from the store's assistant, a shelf of best sellers and four suggested questions" width="540" height="1174" loading="lazy" /><figcaption>Welcome shelf</figcaption></figure>
+  <figure><img src="screens/search.webp" alt="Product cards with prices and Add to cart buttons in the chat" width="540" height="1174" loading="lazy" /><figcaption>Product cards</figcaption></figure>
+  <figure><img src="screens/picker.webp" alt="A snowboard with color buttons, one sold out, and an Add to cart button" width="540" height="1174" loading="lazy" /><figcaption>Options picker</figcaption></figure>
+  <figure><img src="screens/compare.webp" alt="A comparison table of snowboards with one marked Our pick" width="540" height="1174" loading="lazy" /><figcaption>Comparison</figcaption></figure>
+  <figure><img src="screens/added.webp" alt="The cart drawer with one item and a checkout button" width="540" height="1174" loading="lazy" /><figcaption>Cart drawer</figcaption></figure>
+  <figure><img src="screens/checkout.webp" alt="Shopify checkout open in a native sheet" width="540" height="1174" loading="lazy" /><figcaption>Native checkout</figcaption></figure>
+</div>
+
+## Start Here
+
+<CardGrid>
+  <LinkCard title="Replace the Chat UI" description="Restyle the reference UI or build your own." href="replace-the-ui/" />
+  <LinkCard title="Build Your Own Server" description="The server contract, in any language. The reference server is one way to do it." href="build-your-own-server/" />
+  <LinkCard title="Checkout Kit Plugin" description="The open-source plugin the assistant uses for native checkout." href="../" />
+  <LinkCard title="Quick Start" description="Get the plugin's cart to checkout flow on screen." href="../getting-started/quick-start/" />
+  <LinkCard title="Order History and Tracking" description="In the plugin today, though not yet in the assistant's chat." href="../guides/order-history/" />
+  <LinkCard title="Customer Sign-In" description="Native Shopify customer accounts, so checkout opens prefilled." href="../guides/customer-sign-in/" />
+</CardGrid>
+
+## What's New
+
+The chat screen from the web demo is now in the mobile sample app:
+
+- Store branding, a welcome shelf and suggestion chips.
+- Product cards with quick add, an options picker, comparisons and "Complete the order" bundles.
+- A cart drawer, a Stop button while a reply is being written, plain error messages and dark mode.
+
+<div class="ci-band not-content">
+  <p class="ci-kicker">Built and maintained by</p>
+  <p class="ci-name">Clearly Innovative</p>
+  <p>A Washington, DC software consultancy building iOS, Android and web apps since 2009. We build <a href="https://www.clearlyinnovative.com/shopify-hydrogen-development">headless Shopify Hydrogen storefronts</a> and the native apps that go with them, with checkout staying on Shopify.</p>
+  <a class="ci-btn" href="https://www.clearlyinnovative.com/contact">Talk to Clearly Innovative</a>
+</div>
+
+<p class="disclaimer">This is an unofficial project. It is not affiliated with, endorsed by or supported by Shopify. Shopify and Checkout Kit are trademarks of Shopify Inc.</p>

@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## Assistant 0.1.0-beta.1 (2026-12-10)
+
+`capacitor-shopify-assistant` only: `npm install capacitor-shopify-assistant@beta`. The plugin is unchanged.
+
+### Documented
+
+- [Build your own server](packages/assistant/BUILD-YOUR-OWN-SERVER.md) has a section on writing the server with the Vercel AI SDK, and links to a second, smaller reference server built with Express.
+- The package's docs now describe both reference servers.
+
 ## 0.3.0-beta.0 Preview (2026-12-10)
 
 A preview release, on the `beta` tag: `npm install capacitor-shopify-checkout-kit@beta`. It comes with a preview of `capacitor-shopify-assistant`, an AI shopping assistant built on this plugin.

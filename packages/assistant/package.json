@@ -1,6 +1,6 @@
 {
   "name": "capacitor-shopify-assistant",
-  "version": "0.1.0-beta.0",
+  "version": "0.1.0-beta.1",
   "description": "AI shopping assistant client for Capacitor: chat to a real Shopify Storefront cart to native checkout",
   "type": "module",
   "exports": {

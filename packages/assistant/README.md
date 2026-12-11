@@ -22,7 +22,7 @@ killed have been tested on iOS and Android. Apple Pay and Google Pay are not imp
 It has two layers. The main entry, with no React in it, gives you a cart, the two tools the model can
 run on the device, and the options for a [TanStack AI](https://tanstack.com/ai) chat client.
 `capacitor-shopify-assistant/react` is a **reference chat UI** on top of it, which you can use,
-restyle, change piece by piece, or replace entirely. You supply the chat server, in any language: [Build your own server](BUILD-YOUR-OWN-SERVER.md) is the contract, and [shopify-ai-assistant-demo](https://github.com/aaronksaunders/shopify-ai-assistant-demo) is a reference server you can run or copy.
+restyle, change piece by piece, or replace entirely. You supply the chat server, in any language: [Build your own server](BUILD-YOUR-OWN-SERVER.md) is the contract, and [shopify-ai-assistant-demo](https://github.com/aaronksaunders/shopify-ai-assistant-demo) has two reference servers you can run or copy: a full one (TanStack Start and TanStack AI) and a smaller one ([Express and the Vercel AI SDK](https://github.com/aaronksaunders/shopify-ai-assistant-demo/tree/main/examples/express)).
 
 ## The chat UI
 

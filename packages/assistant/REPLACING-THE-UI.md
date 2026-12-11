@@ -153,7 +153,7 @@ The package is ESM only.
 
 ## 3. What the server must provide
 
-The package is the client only; **you need a chat server**, which is not part of it. [Build your own server](BUILD-YOUR-OWN-SERVER.md) is the full contract, for any language; there is also a [reference server](https://github.com/aaronksaunders/shopify-ai-assistant-demo) you can run or copy. All endpoints
+The package is the client only; **you need a chat server**, which is not part of it. [Build your own server](BUILD-YOUR-OWN-SERVER.md) is the full contract, for any language; there are also two [reference servers](https://github.com/aaronksaunders/shopify-ai-assistant-demo) you can run or copy: a full one, and a smaller one on [Express and the Vercel AI SDK](https://github.com/aaronksaunders/shopify-ai-assistant-demo/tree/main/examples/express). All endpoints
 are `POST`, on one host. The app calls them from the origins `capacitor://localhost` (iOS) and
 `https://localhost` (Android), so allow those by CORS, including the preflight, with the headers
 `authorization, content-type, x-run-id, last-event-id`.

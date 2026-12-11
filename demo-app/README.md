@@ -180,6 +180,9 @@ It needs a chat server, which is not in this repository: the `app/` of the
 the header its store name, logo and color, fill the product shelf and feed the option picker, and
 none of them calls the model. Without them the chat works, but under the app's own name and color,
 with no product shelf and no option picker. A store with no color of its own gets the app's color too.
+That is how the app looks with the smaller server in the same project,
+[`examples/express`](https://github.com/aaronksaunders/shopify-ai-assistant-demo/tree/main/examples/express) (Express and the Vercel AI SDK), which has only the chat and
+session endpoints.
 Add both URLs to `demo-app/.env.local`, with your server's host:
 
 ```bash

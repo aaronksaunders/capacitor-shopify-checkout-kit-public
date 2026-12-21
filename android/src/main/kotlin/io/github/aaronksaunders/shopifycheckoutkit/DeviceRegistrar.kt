@@ -61,7 +61,7 @@ internal class DeviceRegistrar(
         }
         val body = JSONObject().put("platform", platform(options.opt("platform")))
             .put("pushToken", requiredText(options.opt("pushToken"), "pushToken"))
-        for (key in listOf("liveActivityToken", "pushToStartToken", "appVersion")) {
+        for (key in listOf("liveActivityToken", "pushToStartToken", "appVersion", "unregisterKey")) {
             optionalText(options.opt(key), key)?.let { body.put(key, it) }
         }
         val text = body.toString()

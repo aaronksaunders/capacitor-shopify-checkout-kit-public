@@ -90,7 +90,9 @@ class DeviceRegistrarTest {
     @Test
     fun postsJsonToDevicesWithBearerToken() {
         val result = registrar().register(
-            options(mapOf("liveActivityToken" to "la", "pushToStartToken" to "ps", "appVersion" to "1.2.3")),
+            options(
+                mapOf("liveActivityToken" to "la", "pushToStartToken" to "ps", "appVersion" to "1.2.3", "unregisterKey" to "key-1"),
+            ),
         )
         assertEquals(true, result.getBoolean("ok"))
         val request = seen.single()
@@ -99,12 +101,13 @@ class DeviceRegistrarTest {
         assertEquals("Bearer tok-1", request.auth)
         assertEquals("application/json", request.type)
         val body = JSONObject(request.body)
-        assertEquals(setOf("platform", "pushToken", "liveActivityToken", "pushToStartToken", "appVersion"), body.keys().asSequence().toSet())
+        assertEquals(setOf("platform", "pushToken", "liveActivityToken", "pushToStartToken", "appVersion", "unregisterKey"), body.keys().asSequence().toSet())
         assertEquals("android", body.getString("platform"))
         assertEquals("fcm-token", body.getString("pushToken"))
         assertEquals("la", body.getString("liveActivityToken"))
         assertEquals("ps", body.getString("pushToStartToken"))
         assertEquals("1.2.3", body.getString("appVersion"))
+        assertEquals("key-1", body.getString("unregisterKey"))
         assertEquals(listOf(false), tokenCalls)
     }
 
@@ -134,6 +137,7 @@ class DeviceRegistrarTest {
             options(mapOf("pushToken" to 7)),
             options(mapOf("liveActivityToken" to "")),
             options(mapOf("pushToStartToken" to " ")),
+            options(mapOf("unregisterKey" to "")),
             options(mapOf("appVersion" to "")),
             options(mapOf("platform" to "web")),
             options(mapOf("platform" to null)),
@@ -367,7 +371,7 @@ class DeviceRegistrarTest {
     @Test
     fun explicitJsonNullOptionalFieldsAreLeftOut() {
         val json = options()
-        for (key in listOf("liveActivityToken", "pushToStartToken", "appVersion")) json.put(key, JSONObject.NULL)
+        for (key in listOf("liveActivityToken", "pushToStartToken", "appVersion", "unregisterKey")) json.put(key, JSONObject.NULL)
         registrar().register(json)
         assertEquals(setOf("platform", "pushToken"), JSONObject(seen.single().body).keys().asSequence().toSet())
     }

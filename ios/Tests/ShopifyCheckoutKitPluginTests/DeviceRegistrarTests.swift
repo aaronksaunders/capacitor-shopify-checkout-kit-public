@@ -110,7 +110,8 @@ final class DeviceRegistrarTests: XCTestCase {
         let http = ScriptedHTTP([200])
         let calls = TokenCalls()
         let result = try await registrar(http, calls: calls).register(
-            options(["liveActivityToken": "la", "pushToStartToken": "ps", "appVersion": "1.2.3"]))
+            options(["liveActivityToken": "la", "pushToStartToken": "ps", "appVersion": "1.2.3",
+                     "unregisterKey": "key-1"]))
         XCTAssertEqual(result["ok"] as? Bool, true)
         let request = try XCTUnwrap(http.requests.first)
         XCTAssertEqual(request.url?.absoluteString, "https://example.com/devices")
@@ -119,7 +120,7 @@ final class DeviceRegistrarTests: XCTestCase {
         XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
         let body = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(request.httpBody)) as? [String: String])
         XCTAssertEqual(body, ["platform": "ios", "pushToken": "apns-token", "liveActivityToken": "la",
-                              "pushToStartToken": "ps", "appVersion": "1.2.3"])
+                              "pushToStartToken": "ps", "appVersion": "1.2.3", "unregisterKey": "key-1"])
         XCTAssertEqual(calls.forced, [false])
     }
 
@@ -139,7 +140,7 @@ final class DeviceRegistrarTests: XCTestCase {
             options(["serverUrl": "https://user:pw@example.com"]), options(["serverUrl": NSNull()]),
             options(["serverUrl": 5]), options(["pushToken": ""]), options(["pushToken": "  "]),
             options(["pushToken": NSNull()]), options(["pushToken": 7]), options(["liveActivityToken": ""]),
-            options(["pushToStartToken": " "]), options(["appVersion": ""]), options(["platform": "web"]),
+            options(["pushToStartToken": " "]), options(["unregisterKey": ""]), options(["appVersion": ""]), options(["platform": "web"]),
             options(["platform": NSNull()])
         ]
         let http = ScriptedHTTP([200])
@@ -246,7 +247,7 @@ final class DeviceRegistrarTests: XCTestCase {
     func testExplicitJsonNullOptionalFieldsAreLeftOutAndRequiredOnesAreInvalid() async throws {
         let http = ScriptedHTTP([200])
         var json = options()
-        for key in ["liveActivityToken", "pushToStartToken", "appVersion"] { json[key] = NSNull() }
+        for key in ["liveActivityToken", "pushToStartToken", "appVersion", "unregisterKey"] { json[key] = NSNull() }
         _ = try await registrar(http).register(json)
         let body = try JSONSerialization.jsonObject(with: try XCTUnwrap(http.requests.first?.httpBody)) as? [String: String]
         XCTAssertEqual(Set(body?.keys.map { $0 } ?? []), ["platform", "pushToken"])

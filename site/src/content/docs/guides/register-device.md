@@ -4,6 +4,8 @@ description: "Send a device's push tokens to your own server as the signed-in cu
 ---
 
 > Added in 0.3.0. It is unit tested on iOS and Android, and has not yet been run on a device against a real server (see [Test coverage](/guides/testing/#test-coverage)).
+>
+> The `unregisterKey` option was added in 0.3.1.
 
 `registerDevice` sends this device's push tokens to a server you run, so the server can push to the signed-in customer (order updates, Live Activities). The plugin makes the request itself, from native code:
 
@@ -12,10 +14,10 @@ POST <serverUrl>/devices
 Authorization: Bearer <the signed-in customer's Customer Account access token>
 Content-Type: application/json
 
-{ "platform": "ios" | "android", "pushToken": "...", "liveActivityToken": "...", "pushToStartToken": "...", "appVersion": "..." }
+{ "platform": "ios" | "android", "pushToken": "...", "liveActivityToken": "...", "pushToStartToken": "...", "appVersion": "...", "unregisterKey": "..." }
 ```
 
-`liveActivityToken`, `pushToStartToken` and `appVersion` are left out when you do not pass them. The server answers HTTP 200 to accept; anything else rejects.
+`liveActivityToken`, `pushToStartToken`, `appVersion` and `unregisterKey` are left out when you do not pass them. `unregisterKey` is a secret your app makes up and keeps, for a server that requires it to remove a device without the customer's token. The server answers HTTP 200 to accept; anything else rejects.
 
 ```ts
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';

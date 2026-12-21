@@ -907,6 +907,16 @@ export interface RegisterDeviceOptions {
 
   /** Your app's version, sent as `appVersion`. Optional; when given it must not be empty. */
   appVersion?: string;
+
+  /**
+   * A secret your app generates for this installation, sent as `unregisterKey`, so that your server can require
+   * it before it removes the device (for example on sign-out, when there is no customer token any more). Make it
+   * with a cryptographic random generator, keep it on the device and never log it. The plugin does not store or
+   * check it beyond that. Optional; when given it must not be empty.
+   *
+   * @since 0.3.1
+   */
+  unregisterKey?: string;
 }
 
 /**
@@ -1911,7 +1921,7 @@ export interface ShopifyCheckoutKitPlugin {
 
   /**
    * Registers this device with your own server so it can send push notifications to the signed-in customer. The
-   * plugin POSTs JSON `{ platform, pushToken, liveActivityToken?, pushToStartToken?, appVersion? }` to
+   * plugin POSTs JSON `{ platform, pushToken, liveActivityToken?, pushToStartToken?, appVersion?, unregisterKey? }` to
    * `<serverUrl>/devices` from native code, with the headers `Authorization: Bearer <access token>` and
    * `Content-Type: application/json`, where the access token is the signed-in customer's Customer Account API
    * access token. Your server can check it against the Customer Account API and learn the customer's ID from

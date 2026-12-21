@@ -6,6 +6,14 @@ description: "Release history."
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.3.1 (2026-12-21)
+
+Additive: nothing to change unless you want the new option. Run `npx cap sync` after upgrading (this release changes native code).
+
+### Added
+
+- `registerDevice` takes an optional `unregisterKey`, sent to your server as `unregisterKey` (iOS and Android): a secret your app makes up and keeps, so that the server can require it before it removes the device. Unit tested on Android and on an iOS simulator.
+
 ## 0.3.0 (2026-12-21)
 
 Everything since 0.2.0, on the `latest` tag: `npm install capacitor-shopify-checkout-kit`, then `npx cap sync` (this release changes native code).

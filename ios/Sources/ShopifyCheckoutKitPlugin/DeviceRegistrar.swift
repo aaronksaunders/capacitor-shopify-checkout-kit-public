@@ -53,7 +53,7 @@ struct DeviceRegistrar {
             "platform": try Self.platform(options["platform"]),
             "pushToken": try Self.requiredText(options["pushToken"], "pushToken")
         ]
-        for key in ["liveActivityToken", "pushToStartToken", "appVersion"] {
+        for key in ["liveActivityToken", "pushToStartToken", "appVersion", "unregisterKey"] {
             if let value = try Self.optionalText(options[key], key) { body[key] = value }
         }
         let data = try JSONSerialization.data(withJSONObject: body)

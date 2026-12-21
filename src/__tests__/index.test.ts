@@ -45,6 +45,7 @@ describe('index', () => {
     expectTypeOf<definitions.RegisterDeviceOptions['platform']>().toEqualTypeOf<'ios' | 'android'>();
     expectTypeOf<definitions.RegisterDeviceOptions['pushToken']>().toEqualTypeOf<string>();
     expectTypeOf<definitions.RegisterDeviceOptions['liveActivityToken']>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<definitions.RegisterDeviceOptions['unregisterKey']>().toEqualTypeOf<string | undefined>();
     expectTypeOf<ReturnType<entry.ShopifyCheckoutKitPlugin['registerDevice']>>().toEqualTypeOf<
       Promise<definitions.RegisterDeviceResult>
     >();

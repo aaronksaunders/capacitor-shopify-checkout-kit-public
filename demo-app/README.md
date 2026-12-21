@@ -81,8 +81,8 @@ cp .env.example .env
 | `VITE_SHOPIFY_STORE_DOMAIN`            | Yes      | The store's `*.myshopify.com` domain, without `https://`.                                                                            |
 | `VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN` | Yes      | The **public** Storefront API token. Never an Admin token (`shpat_…`) or a private Storefront token.                                 |
 | `VITE_ENABLE_TEST_KNOBS`               | No       | `true` shows the Settings testing switches in a production build. Default `false`. Put it in `.env.local`, never in a store release. |
-| `VITE_ASSISTANT_ENDPOINT`              | No       | Chat endpoint of the [AI assistant](#ai-assistant).                                                                          |
-| `VITE_ASSISTANT_SESSION_URL`           | No       | Session token endpoint of the [AI assistant](#ai-assistant).                                                                 |
+| `VITE_ASSISTANT_ENDPOINT`              | No       | Chat endpoint of the [AI assistant](#ai-assistant-preview).                                                                          |
+| `VITE_ASSISTANT_SESSION_URL`           | No       | Session token endpoint of the [AI assistant](#ai-assistant-preview).                                                                 |
 
 A filled-in `.env` looks like this, with your own domain and token:
 
@@ -119,8 +119,7 @@ From the repository root:
 ```bash
 npm install             # in the repository root first: the plugin's own dependencies
 cd demo-app
-npm install
-npm run sync            # builds the plugin and assistant package and copies them in, builds the web app, runs cap sync
+npm run sync            # builds the plugin and the assistant and biometric sign-in packages, installs everything, builds the web app, runs cap sync
 npx cap run ios         # or: npx cap run android
 ```
 

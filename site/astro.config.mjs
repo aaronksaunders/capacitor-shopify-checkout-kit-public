@@ -33,7 +33,7 @@ const integrations = [
         'getting-started/native-setup', 'getting-started/quick-start', 'getting-started/create-a-cart', 'getting-started/present-checkout',
         'getting-started/run-on-a-device', 'getting-started/complete-example' ] },
       { label: 'Guides', items: [
-        'guides/customer-sign-in', 'guides/order-history', 'guides/wallets', 'guides/event-lifecycle',
+        'guides/customer-sign-in', 'guides/order-history', 'guides/register-device', 'guides/biometric-sign-in', 'guides/wallets', 'guides/event-lifecycle',
         'guides/preloading', 'guides/appearance', 'guides/links', 'guides/location-requests',
         'guides/close-checkout', 'guides/error-handling', 'guides/reading-checkout-data', 'guides/analytics',
         'guides/web-fallback', 'guides/testing' ] },

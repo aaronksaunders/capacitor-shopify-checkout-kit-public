@@ -277,6 +277,7 @@ describe('customer accounts on the web', () => {
       web.getCustomerProfile(),
       web.deleteCustomerAddress({ addressId: 'gid://shopify/CustomerAddress/1' }),
       web.setDefaultCustomerAddress({ addressId: 'gid://shopify/CustomerAddress/1' }),
+      web.registerDevice({ serverUrl: 'https://example.com', pushToken: 't', platform: 'ios' }),
     ];
     for (const call of calls) {
       await expect(call).rejects.toMatchObject({ code: 'UNIMPLEMENTED' });
@@ -288,7 +289,7 @@ describe('customer accounts on the web', () => {
 describe('lost-order detection on the web', () => {
   it('configureStorefront resolves and checkPendingCheckout reports nothing, even after present with a cartId', async () => {
     await expect(
-      web.configureStorefront({ storeDomain: 'shop.example.com', storefrontAccessToken: 'token' }),
+      web.configureStorefront({ storeDomain: 'shop.myshopify.com', storefrontAccessToken: 'token' }),
     ).resolves.toBeUndefined();
     await web.present({ url: URL_OK, cartId: 'gid://shopify/Cart/1' });
     await expect(web.checkPendingCheckout()).resolves.toEqual({ status: 'none' });

@@ -79,6 +79,20 @@ class PendingCheckoutTest {
     }
 
     @Test
+    fun parseAcceptsOnlyMyshopifyDomains() {
+        fun parse(domain: String) = StorefrontConfig.parse { mapOf("storeDomain" to domain, "storefrontAccessToken" to "t")[it] }
+        assertEquals("shop.myshopify.com", parse(" SHOP.myshopify.com ").storeDomain)
+        for (bad in BAD_STORE_DOMAINS) {
+            try {
+                parse(bad)
+                fail("accepted $bad")
+            } catch (failure: CustomerAuth.Failure) {
+                assertEquals("INVALID_OPTIONS", failure.code)
+            }
+        }
+    }
+
+    @Test
     fun parseRequiresDomainAndToken() {
         for (options in listOf(
             mapOf("storeDomain" to "shop.myshopify.com"),

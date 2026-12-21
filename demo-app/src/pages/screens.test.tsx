@@ -18,6 +18,8 @@ const plugin = vi.hoisted(() => ({
   getOrderTracking: vi.fn(),
 }));
 vi.mock('capacitor-shopify-checkout-kit', () => ({ ShopifyCheckoutKit: plugin }));
+/** Reads go straight through; the package's own guard is tested in packages/biometric-sign-in. */
+vi.mock('../account/accounts', () => ({ accounts: { customerRead: (read: () => unknown) => read() } }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 vi.mock('../checkout/checkout', () => ({ pageLoaded: () => Promise.resolve() }));
 vi.mock('../services', () => ({ productPathForOrderLine: () => Promise.resolve(null) }));

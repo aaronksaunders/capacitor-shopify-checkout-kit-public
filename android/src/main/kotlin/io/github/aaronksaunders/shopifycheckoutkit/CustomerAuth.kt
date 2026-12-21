@@ -127,22 +127,33 @@ internal object CustomerAuth {
         return Pair(loginHint, locale)
     }
 
-    /** Decoded query parameters of [url]; the first value wins for repeated names. */
+    /**
+     * Decoded query parameters of [url]; the first value wins for repeated names. A malformed percent-escape
+     * (`%zz`, a lone `%`) in any name or value throws a `SIGN_IN_FAILED` [Failure]: any app can fire the sign-in
+     * callback, and `URLDecoder`'s `IllegalArgumentException` would otherwise crash the app on the main thread.
+     * The message never holds the URL.
+     */
     fun queryParameters(url: String): Map<String, String> {
         val query = url.substringAfter('?', "").substringBefore('#')
         if (query.isEmpty()) return emptyMap()
+        fun decode(component: String): String = try {
+            URLDecoder.decode(component, "UTF-8")
+        } catch (_: IllegalArgumentException) {
+            throw Failure("SIGN_IN_FAILED", "callback URL was malformed")
+        }
         val out = LinkedHashMap<String, String>()
         for (pair in query.split('&')) {
             if (pair.isEmpty()) continue
-            val key = URLDecoder.decode(pair.substringBefore('='), "UTF-8")
-            val value = URLDecoder.decode(pair.substringAfter('=', ""), "UTF-8")
+            val key = decode(pair.substringBefore('='))
+            val value = decode(pair.substringAfter('=', ""))
             out.putIfAbsent(key, value)
         }
         return out
     }
 
     /**
-     * The `code` from a callback URL, or a `SIGN_IN_FAILED` [Failure] for a state mismatch (checked first, so
+     * The `code` from a callback URL, or a `SIGN_IN_FAILED` [Failure] for a malformed URL (see
+     * [queryParameters]), a state mismatch (checked before anything else in it is read, so
      * a forged callback cannot inject an `error` message), Shopify's `error`, or a missing code.
      */
     fun code(callback: String, state: String): String {

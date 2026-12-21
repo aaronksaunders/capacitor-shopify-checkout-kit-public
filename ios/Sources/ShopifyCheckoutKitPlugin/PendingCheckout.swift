@@ -2,7 +2,7 @@ import Foundation
 
 /// Storefront API settings used to create (`presentCart`) and look up carts. Contract: `StorefrontOptions` in `src/definitions.ts`.
 struct StorefrontConfig: Equatable {
-    /// `*.myshopify.com` domain, host only.
+    /// `<store>.myshopify.com` domain, host only, lower-cased (see `StoreDomain`).
     let storeDomain: String
     /// Public Storefront API token.
     let storefrontAccessToken: String
@@ -10,7 +10,8 @@ struct StorefrontConfig: Equatable {
     let apiVersion: String
 
     /// Reads the JavaScript options. Fails `INVALID_OPTIONS` when the domain or token is missing, or the domain
-    /// contains a scheme, path or port. `apiVersion` defaults to `CustomerAccountConfig.defaultAPIVersion`.
+    /// is not a `<store>.myshopify.com` host (see `StoreDomain`), or `apiVersion` is malformed (see `ApiVersion`,
+    /// which also gives its default).
     static func parse(_ options: [String: Any]) -> Result<StorefrontConfig, CustomerAuth.Failure> {
         func text(_ key: String) -> String? {
             guard let value = (options[key] as? String)?.trimmingCharacters(in: .whitespaces), !value.isEmpty else {
@@ -18,14 +19,14 @@ struct StorefrontConfig: Equatable {
             }
             return value
         }
-        guard let storeDomain = text("storeDomain"), !storeDomain.contains("/"), !storeDomain.contains(":"),
+        guard let storeDomain = StoreDomain.normalize(options["storeDomain"] as? String),
               let token = text("storefrontAccessToken") else {
             return .failure(CustomerAuth.Failure(
-                code: "INVALID_OPTIONS", message: "storeDomain (host only) and storefrontAccessToken are required."))
+                code: "INVALID_OPTIONS", message: "storeDomain (<store>.myshopify.com) and storefrontAccessToken are required."))
         }
-        return .success(StorefrontConfig(
-            storeDomain: storeDomain, storefrontAccessToken: token,
-            apiVersion: text("apiVersion") ?? CustomerAccountConfig.defaultAPIVersion))
+        return ApiVersion.parse(options["apiVersion"] as? String).map { apiVersion in
+            StorefrontConfig(storeDomain: storeDomain, storefrontAccessToken: token, apiVersion: apiVersion)
+        }
     }
 }
 

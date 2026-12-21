@@ -29,6 +29,8 @@ import Foundation
 /// through its replacement or write back a session the replacement does not know about. An `attach` already waiting
 /// on its cart request is not stopped: its session check cannot see a sign-out made through the replacement.
 ///
+/// Store domain: a session is used only with the store domain it was signed in under; see `loadSession`.
+///
 /// Storage: when `store.save` reports a failure, the session is kept in memory, so the sign-in or refresh still
 /// succeeds but does not survive an app restart; the failure is logged through `log` without any values.
 actor CustomerAccount {
@@ -67,8 +69,7 @@ actor CustomerAccount {
     /// Tokens expiring sooner than this are refreshed before use.
     static let refreshMargin: TimeInterval = 300
 
-    /// Creates the account and loads any stored session for `config.storageKey`. A blob that does not decode
-    /// is deleted.
+    /// Creates the account and loads any stored session for `config.storageKey` (see `loadSession`).
     init(config: CustomerAccountConfig, store: CustomerSessionStore, http: CustomerHTTP,
          now: @escaping @Sendable () -> Date = { Date() }, onExpired: @escaping @Sendable () -> Void = {},
          log: @escaping @Sendable (String) -> Void = { CustomerLog.logger.error("\($0, privacy: .public)") },
@@ -80,14 +81,10 @@ actor CustomerAccount {
         self.onExpired = onExpired
         self.log = log
         self.sleep = sleep
-        if let data = store.load(config.storageKey) {
-            if let session = try? JSONDecoder().decode(StoredCustomerSession.self, from: data) {
-                stored = session
-                // Property observers do not run in an initializer.
-                customerIDMirror.set(session.customer.id)
-            } else {
-                store.delete(config.storageKey)
-            }
+        if let session = Self.loadSession(config: config, store: store, log: log) {
+            stored = session
+            // Property observers do not run in an initializer.
+            customerIDMirror.set(session.customer.id)
         }
     }
 
@@ -134,7 +131,8 @@ actor CustomerAccount {
         let customer = try await unlessSuperseded(since: started) { try await fetchCustomer(accessToken: accessToken) }
         let session = StoredCustomerSession(
             accessToken: accessToken, refreshToken: json["refresh_token"] as? String,
-            idToken: json["id_token"] as? String, expiresAt: expiry(json), customer: customer)
+            idToken: json["id_token"] as? String, expiresAt: expiry(json), customer: customer,
+            storeDomain: config.storeDomain)
         save(session)
         return Self.payload(session)
     }

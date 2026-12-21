@@ -63,6 +63,7 @@
         <div class="buttons">
           <button type="button" id="configure" aria-label="Configure">Configure</button>
           <button type="button" id="preload" aria-label="Preload">Preload</button>
+          <button type="button" id="check-out" aria-label="Check out cart">Check out cart</button>
           <button type="button" id="present" aria-label="Present">Present</button>
           <button type="button" id="dismiss" aria-label="Dismiss">Dismiss</button>
           <button type="button" id="present-then-dismiss" aria-label="Present, then dismiss after 3 s">
@@ -73,18 +74,41 @@
         </div>
       </section>
 
-      <section aria-labelledby="orders-heading">
-        <h2 id="orders-heading">Orders</h2>
+      <!--
+        Account: one of three screens (see packages/biometric-sign-in/README.md, "The screens"). The package set up in
+        accounts.ts decides which; main.ts shows the buttons of that screen and hides the others. The heading of each
+        screen is #account-status.
+      -->
+      <section aria-labelledby="account-heading">
+        <h2 id="account-heading">Account</h2>
         <p>
-          Sign in as a customer, then read their order history. Needs the shop and client IDs in
-          <code>.env</code> (see <code>.env.example</code>).
+          Sign in as a customer with Shopify's email code, then turn on Face ID or fingerprint sign-in for later
+          visits. Needs the shop and client IDs in <code>.env</code> (see <code>.env.example</code>).
         </p>
-        <div class="buttons">
+        <p id="account-status" role="status">Checking sign-in…</p>
+        <!-- signedOut -->
+        <div id="signed-out-screen" class="buttons" hidden>
           <button type="button" id="sign-in" aria-label="Sign in">Sign in</button>
+        </div>
+        <label for="sign-in-email" id="sign-in-email-label">Email to prefill on sign-in (optional)</label>
+        <input type="email" id="sign-in-email" aria-label="Sign-in email field" placeholder="you@example.com" autocomplete="off" />
+        <!-- biometricSignIn -->
+        <div id="biometric-screen" class="buttons" hidden>
+          <button type="button" id="biometric-sign-in" aria-label="Sign in with Face ID">Sign in with Face ID</button>
+          <button type="button" id="use-email" aria-label="Use email instead">Use email instead</button>
+          <button type="button" id="forget-device" aria-label="Forget this device">Forget this device</button>
+        </div>
+        <!-- signedIn -->
+        <div id="signed-in-screen" class="buttons" hidden>
+          <button type="button" id="enable-biometric" aria-label="Use Face ID to sign in" hidden>Use Face ID to sign in</button>
+          <button type="button" id="disable-biometric" aria-label="Turn off Face ID sign-in" hidden>Turn off Face ID sign-in</button>
           <button type="button" id="sign-out" aria-label="Sign out">Sign out</button>
         </div>
-        <label for="sign-in-email">Email to prefill on sign-in (optional)</label>
-        <input type="email" id="sign-in-email" aria-label="Sign-in email field" placeholder="you@example.com" autocomplete="off" />
+      </section>
+
+      <section aria-labelledby="orders-heading">
+        <h2 id="orders-heading">Orders</h2>
+        <p>Read the signed-in customer's order history, profile and addresses. Disabled until you sign in.</p>
         <label for="order-search">Search orders (blank for all)</label>
         <input type="search" id="order-search" aria-label="Order search field" autocomplete="off" />
         <div class="buttons">

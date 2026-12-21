@@ -1,5 +1,5 @@
-# Generates the docs pages under src/content/docs from the plugin's README.md, docs/GUIDE.md and
-# CHANGELOG.md, so those files stay the single source. Also writes src/data/meta.json (version,
+# Generates the docs pages under src/content/docs from the plugin's README.md, docs/GUIDE.md,
+# packages/biometric-sign-in/README.md and CHANGELOG.md, so those files stay the single source. Also writes src/data/meta.json (version,
 # license, author, latest release) and src/data/latest-release.md for the landing page.
 #
 #   python3 site/scripts/gen.py . site/src/content/docs        (from the repository root)
@@ -7,7 +7,12 @@
 # Pages not listed in `pages` below (index.mdx, native-setup, platform-support, error-codes) are
 # written by hand and left alone. `dev-only` blocks are removed, as scripts/export-public.mjs does.
 # SITE_BASE (default "/") prefixes the cross-page links it rewrites.
-import re, sys, os, json
+#
+# Starlight cannot draw Mermaid, so each ```mermaid block becomes a link to an SVG in
+# site/public/diagrams/, named after a hash of the block. Commit those files: CI has no Mermaid. After
+# changing a diagram, run this where `mmdc` (@mermaid-js/mermaid-cli) is on the PATH, and it renders
+# the new SVG and removes the old one. It exits with an error if an SVG is missing and `mmdc` is not there.
+import re, sys, os, json, glob, hashlib, shutil, subprocess, tempfile
 src = sys.argv[1]; out = sys.argv[2]
 
 def first(*paths):
@@ -24,6 +29,7 @@ def strip_dev_only(md):
 
 guide = strip_dev_only(open(first(f"{src}/docs/GUIDE.md", f"{src}/GUIDE.md")).read())
 readme = strip_dev_only(open(first(f"{src}/README.md", f"{src}/package/README.md")).read())
+biometric = strip_dev_only(open(f"{src}/packages/biometric-sign-in/README.md").read())
 changelog = strip_dev_only(open(f"{src}/CHANGELOG.md").read())
 
 def slug(s):
@@ -44,9 +50,12 @@ def sections(md):
     return out
 
 G = dict(sections(guide)); R = dict(sections(readme))
+# The biometric sign-in package's README ("B") is one page: its text without the title.
+B = re.sub(r'^# .*\n', '', biometric)
 guide_intro = G[None]; readme_intro = R[None]
 
-# page plan: (path, title, description, [(source, heading or None for whole)])
+# page plan: (path, title, description, [(source, heading or None for whole)]); sources are G(uide),
+# R(eadme), B(iometric sign-in package README) and C(hangelog)
 pages = [
  ("getting-started/overview", "Overview", "What the plugin does and how the docs are organised.", [("R", None), ("G", None)]),
  ("getting-started/installation", "Installation", "Install the plugin in a Capacitor 8 or 9 app.", [("R","Start here"),("R","Compatibility"),("R","Installation"),("R","Configuration")]),
@@ -60,6 +69,8 @@ pages = [
  ("guides/preloading", "Preloading", "Open checkout faster by preloading it.", [("G","Preloading")]),
  ("guides/customer-sign-in", "Customer sign-in", "Native Shopify customer account sign-in that prefills checkout.", [("G","Customer sign-in")]),
  ("guides/order-history", "Order history and tracking", "Orders, profile, addresses and where-is-my-order.", [("G","Order history")]),
+ ("guides/register-device", "Register a device", "Send a device's push tokens to your own server as the signed-in customer.", [("G","Registering a device with your own server")]),
+ ("guides/biometric-sign-in", "Biometric sign-in", "Face ID, Touch ID or fingerprint sign-in for returning customers.", [("B", None)]),
  ("guides/wallets", "Apple Pay and Google Pay", "Turn on wallets inside checkout.", [("G","Wallets in checkout")]),
  ("guides/appearance", "Appearance and theming", "Colours and styling of the native sheet.", [("G","Appearance and theming")]),
  ("guides/links", "Links inside checkout", "Handle links the buyer taps in checkout.", [("G","Links inside checkout")]),
@@ -84,6 +95,8 @@ def body_of(srcn, h):
     d = {"G": G, "R": R}.get(srcn)
     if srcn == "C":
         return re.sub(r'^# Changelog\s*\n', '', changelog)
+    if srcn == "B":
+        return B
     if h is None:
         return d[None]
     used.add((srcn, h)); return d[h]
@@ -95,7 +108,8 @@ def index_headings(srcn, text, path, h2title=None):
     fence=False
     for line in text.split('\n'):
         if line.startswith('```'): fence = not fence
-        m = re.match(r'^(#{3,6}) (.*)', line)
+        # A whole-document page keeps its H2s; elsewhere they are indexed by h2title above.
+        m = re.match(r'^(#{2,6}) (.*)' if srcn == 'B' else r'^(#{3,6}) (.*)', line)
         if m and not fence: anchor_map[(srcn, slug(m.group(2)))] = (path, slug(m.group(2)))
 for path, title, desc, parts in pages:
     for s, h in parts:
@@ -103,6 +117,10 @@ for path, title, desc, parts in pages:
         index_headings(s, body_of(s, h), path, h)
 anchor_map[("G", "")] = ("getting-started/overview", "")
 anchor_map[("R", "")] = ("getting-started/overview", "")
+anchor_map[("B", "")] = ("guides/biometric-sign-in", "")
+# The guide's short "Biometric sign-in" section only points to the package, so it has no page.
+anchor_map[("G", "biometric-sign-in")] = ("guides/biometric-sign-in", "")
+used.add(("G", "Biometric sign-in"))
 
 SMALL = set("a an and as at but by for from in into nor of on or per the to vs via with".split())
 
@@ -150,12 +168,17 @@ def titlecase_headings(md):
     return '\n'.join(out)
 
 BASE = os.environ.get("SITE_BASE", "/")
+BLOB = "https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/"
 def fix_links(text, srcn):
     def rep(m):
         label, url = m.group(1), m.group(2)
+        # The plugin README and the package README link each other, and the guide, by public address, so that
+        # the links work on npm and in an installed tarball. Here those documents are pages.
+        url = re.sub(r'^' + BLOB + r'(?=(README\.md|docs/GUIDE\.md|packages/biometric-sign-in/README\.md)(#|$))', '', url)
         if re.match(r'^(https?:|mailto:)', url): return m.group(0)
         file, _, anc = url.partition('#')
         if file in ('', ): tgt = srcn
+        elif file.endswith('biometric-sign-in/README.md'): tgt = 'B'  # before 'README.md'
         elif file.endswith('GUIDE.md'): tgt = 'G'
         elif file.endswith('README.md'): tgt = 'R'
         elif file.endswith('CHANGELOG.md'): return f'[{label}]({BASE}reference/changelog/)'
@@ -167,6 +190,33 @@ def fix_links(text, srcn):
         path, a = p
         return f'[{label}]({BASE}{path}/' + (f'#{a}' if a else '') + ')'
     return re.sub(r'\[([^\]]+)\]\(([^)\s]+)\)', rep, text)
+
+DIAGRAMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'diagrams')
+
+def diagrams(md, page):
+    """Replaces the ```mermaid blocks of `page` with its SVGs (see the header), white behind them so they
+    read in both themes. The block's `accTitle` and `accDescr` lines become the image's alt text."""
+    name, kept = page.replace('/', '-'), []
+    def rep(m):
+        source = m.group(1)
+        file = f"{name}-{hashlib.sha256(source.encode()).hexdigest()[:8]}.svg"
+        target = os.path.join(DIAGRAMS, file)
+        if not os.path.exists(target):
+            mmdc = shutil.which('mmdc')
+            if not mmdc:
+                sys.exit(f"{page}: {target} is missing; run where mmdc (@mermaid-js/mermaid-cli) is installed")
+            os.makedirs(DIAGRAMS, exist_ok=True)
+            with tempfile.TemporaryDirectory() as tmp:
+                with open(f"{tmp}/diagram.mmd", 'w') as f: f.write(source)
+                subprocess.run([mmdc, '-i', f"{tmp}/diagram.mmd", '-o', target, '-b', 'white'], check=True)
+        kept.append(file)
+        alt = ' '.join(re.findall(r'^\s*acc(?:Title|Descr):\s*(.+)$', source, re.M)) or 'Diagram'
+        url = f"{BASE}diagrams/{file}"
+        return f"[![{alt.replace('[', '(').replace(']', ')')}]({url})]({url})\n"
+    md = re.sub(r'^```mermaid\n([\s\S]*?)^```\n', rep, md, flags=re.M)
+    for old in glob.glob(os.path.join(DIAGRAMS, f"{name}-{'[0-9a-f]' * 8}.svg")):
+        if os.path.basename(old) not in kept: os.remove(old)
+    return md
 
 def demote(text):
     # H3 -> H2 etc. for a section body, so page headings start at H2
@@ -191,7 +241,7 @@ for path, title, desc, parts in pages:
             b = demote(b)
             if len(parts) > 1: b = f"## {h}\n" + b
         chunks.append(fix_links(b, 'R' if s == 'C' else s))
-    md = asides(titlecase_headings('\n\n'.join(c.strip() for c in chunks) + '\n'))
+    md = diagrams(asides(titlecase_headings('\n\n'.join(c.strip() for c in chunks) + '\n')), path)
     title = titlecase(title)
     fp = f"{out}/{path}.md"; os.makedirs(os.path.dirname(fp), exist_ok=True)
     fm = '---\ntitle: ' + json.dumps(title) + '\ndescription: ' + json.dumps(desc) + '\n---\n\n'

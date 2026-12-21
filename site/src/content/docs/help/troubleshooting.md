@@ -9,8 +9,7 @@ The store has a storefront password. See [Password-protected development stores]
 
 ## `cart_completed`
 
-The cart was already checked out. A cart can complete only once. Create a new cart after every `checkoutComplete`, and do not reuse its `checkoutUrl`.
-
+The cart was already checked out. A cart can complete only once. Create a new cart after every `checkoutComplete`, and do not reuse its `checkoutUrl`. The sample app clears its URL field after `checkoutComplete` for this reason.
 ## Capacitor 8: Minimum Version Errors at Sync or Build
 
 `requires minimum platform version 16.0 for the iOS platform, but this target supports 15.0`, `required a higher minimum deployment target` (CocoaPods) or `uses-sdk:minSdkVersion 24 cannot be smaller than version 26 declared in library [:capacitor-shopify-checkout-kit]` mean the app still has Capacitor 8's defaults. Raise the iOS deployment target to 16.0 (and the Podfile platform with CocoaPods) and `minSdkVersion` to 26, then run `npx cap sync` again. See [Capacitor 8](/getting-started/installation/#capacitor-8).

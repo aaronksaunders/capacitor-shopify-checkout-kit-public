@@ -14,4 +14,6 @@ description: "What the plugin does not do yet."
 - Payment methods that hand off to another app (bank apps, buy now pay later) need a way back into your app: Universal Links on iOS and App Links on Android, on your own domain. The plugin does not set these up and the guide does not cover them yet; see Shopify's [offsite payments](https://shopify.dev/docs/storefronts/mobile/checkout-kit/offsite-payments) page.
 - **Android: no file uploads, camera or microphone in checkout.** The plugin cancels file pickers and denies camera and microphone requests from the checkout page, so a payment method that asks for a document or ID photo (some buy now pay later providers do) cannot be completed on Android. iOS handles these natively. Ordinary checkouts do not ask for them. See [Platform differences](/reference/platform-differences/).
 - Accelerated checkout buttons (Apple Pay and Shop Pay buttons outside checkout) are not wrapped.
+- `registerDevice` is unit tested on iOS and Android, but has not yet been run on a device against a real server. See [Test coverage](/guides/testing/#test-coverage).
+- `storeDomain` must be the store's `<store>.myshopify.com` domain; custom domains are rejected.
 - Web apps and PWAs are not supported; see the note at the top of this page.

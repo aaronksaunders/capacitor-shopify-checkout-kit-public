@@ -1,12 +1,12 @@
 # Capacitor Shopify Checkout Kit
 
-> **Preview.** This is a preview release: install it with the `@beta` tag. It comes with a preview of an [AI shopping assistant](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/packages/assistant/README.md) built on this plugin.
+> The [AI shopping assistant](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/packages/assistant/README.md) built on this plugin is a separate package, still in preview.
 
 `capacitor-shopify-checkout-kit` · [Docs site](https://aaronksaunders.github.io/capacitor-shopify-checkout-kit-public/) · Built and maintained by [Clearly Innovative](https://www.clearlyinnovative.com)
 
 Capacitor plugin for [Shopify Checkout Kit](https://github.com/Shopify/checkout-kit) v4. It shows a store's real Shopify checkout in a native sheet on iOS and Android, and reports what happens in it as typed events (start, update, complete, fail, dismiss, link click). Checkout can be preloaded so it opens faster, and the native sheet can be themed. You create the cart with the Storefront API and the plugin presents its `checkoutUrl`; for a "Buy now" button, [`presentCart`](docs/GUIDE.md#buy-now-with-presentcart) does both in one call.
 
-**Customer sign-in.** Customers can sign in with their Shopify customer account, so checkout opens with their email, saved address and shipping method filled in. The plugin runs the whole sign-in natively (Shopify's sign-in page, tokens, session storage and refresh, attaching the customer to the cart, sign-out); your JavaScript never sees a token. See [Customer sign-in](docs/GUIDE.md#customer-sign-in).
+**Customer sign-in.** Customers can sign in with their Shopify customer account, so checkout opens with their email, saved address and shipping method filled in. The plugin runs the whole sign-in natively (Shopify's sign-in page, tokens, session storage and refresh, attaching the customer to the cart, sign-out); your JavaScript never sees a token. See [Customer sign-in](docs/GUIDE.md#customer-sign-in). Returning customers can use Face ID, Touch ID or a fingerprint instead of the emailed code: see [`capacitor-shopify-biometric-sign-in`](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/packages/biometric-sign-in/README.md).
 
 **Order history.** A signed-in customer's orders can be listed (paged, searched and sorted), opened in full, and looked up by order number for a one-call "where is my order" with carrier and tracking links. Orders carry what a receipt screen needs (refunds, discounts, shipping method, payment status, a shipment timeline), and `getCustomerProfile` returns the customer's name, email, phone and saved addresses. See [Order history](docs/GUIDE.md#order-history).
 
@@ -45,7 +45,7 @@ Tools: **Node 24 or later** for Capacitor 9 (its CLI refuses older versions with
 [`capacitor-shopify-assistant`](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/packages/assistant/README.md) adds a chat assistant to a Capacitor app: chat, a real Shopify cart and this plugin's native checkout. It includes a reference chat UI that you can restyle or [replace entirely](https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/packages/assistant/REPLACING-THE-UI.md). It needs a chat server that you host; here is [the server source](https://github.com/aaronksaunders/shopify-ai-assistant-demo/tree/main/app).
 
 ```bash
-npm install capacitor-shopify-checkout-kit@beta capacitor-shopify-assistant@beta
+npm install capacitor-shopify-checkout-kit capacitor-shopify-assistant@beta
 ```
 
 ## Demo
@@ -74,7 +74,7 @@ See Capacitor's [Getting Started](https://capacitorjs.com/docs/getting-started) 
 
 ### Capacitor 8
 
-New Capacitor 8 apps target iOS 15.0 and Android API 24. The plugin needs iOS 16.0 and API 26, so raise both before `npx cap sync`. Capacitor 9 apps already have these values.
+New Capacitor 8 apps target iOS 15.0 and Android API 24. The plugin needs iOS 16.0 and API 26, so raise both before `npx cap sync`. Capacitor 9 apps already have these values. The Capacitor 8 CLI needs Node 22 or later.
 
 - **iOS:** in Xcode, select the App target and set **Minimum Deployments** (iOS Deployment Target) to 16.0. In `ios/App/App.xcodeproj/project.pbxproj` that is every `IPHONEOS_DEPLOYMENT_TARGET = 15.0;` changed to `16.0`. With CocoaPods, also set `platform :ios, '16.0'` in `ios/App/Podfile`.
 - **Android:** set `minSdkVersion = 26` in `android/variables.gradle`.
@@ -88,7 +88,7 @@ Nothing else differs: the plugin, its API and the steps below are the same for C
 In your app:
 
 ```bash
-npm install capacitor-shopify-checkout-kit@beta
+npm install capacitor-shopify-checkout-kit
 npm run build   # your app's web build
 npx cap sync
 ```
@@ -168,7 +168,7 @@ export async function answerLocationRequests(): Promise<void> {
 
 ## Configuration
 
-No configuration in `capacitor.config` is required: the plugin reads no `capacitor.config` options, so there is no `plugins.ShopifyCheckoutKit` entry to add. Configure the plugin at runtime with `configure()`; every option is listed under [`ConfigureOptions`](#configureoptions) in the API section. Omitted keys keep their current value. Changing the configuration clears any preloaded checkout.
+The only `capacitor.config` option is `plugins.ShopifyCheckoutKit.deviceServerOrigins`, needed only for [`registerDevice`](#registerdevice): a list of the origins of your own server, for example `['https://app.example.com']` (see the [guide](docs/GUIDE.md#registering-a-device-with-your-own-server)). Everything else is configured at runtime with `configure()`; every option is listed under [`ConfigureOptions`](#configureoptions) in the API section. Omitted keys keep their current value. Changing the configuration clears any preloaded checkout.
 
 ```ts
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
@@ -299,6 +299,10 @@ See [In a framework app](docs/GUIDE.md#in-a-framework-app-react-angular-vue) for
 
 For analytics, `capacitor-shopify-checkout-kit/analytics` provides `toAnalyticsEvent('checkoutStart' | 'checkoutComplete', event)`. It returns vendor-neutral, GA4-style `begin_checkout` and `purchase` data (`currency`, `value`, `items`) with amounts converted from minor units, and de-duplicates purchases by order id. No analytics SDK is bundled. See [Analytics](docs/GUIDE.md#analytics).
 
+## Registering a device with your own server
+
+`registerDevice({ serverUrl, pushToken, platform, ... })` POSTs the device's push tokens to `<serverUrl>/devices` from native code, with the signed-in customer's access token as `Authorization: Bearer ...`. The token is read from the plugin's own session and never passes through JavaScript, so your server can identify the customer without the app handling the token. Your server receives the customer's full access token, and signing out does not unregister the device: remove it from your server before `signOutCustomer`. The request, the server's side of it, the reject codes and the `http://` exception for development are in the guide: [Registering a device with your own server](docs/GUIDE.md#registering-a-device-with-your-own-server).
+
 ## Platform differences
 
 | Topic | iOS | Android | Web |
@@ -320,6 +324,7 @@ For analytics, `capacitor-shopify-checkout-kit/analytics` provides `toAnalyticsE
 | `getConfiguration().title` | Always set | Missing while the localized default is used | As configured |
 | `sdkVersion` | Native SDK version | Native SDK version | `web` |
 | Customer sign-in setup | None | `shopifyCustomerAccountShopId` in `variables.gradle` | Not supported: every customer method rejects `UNIMPLEMENTED` |
+| `registerDevice` | Native request with the customer's token, only to a `deviceServerOrigins` origin; `http://` for `localhost`, `127.0.0.1`, `10.0.2.2` only, and App Transport Security must allow it | Same hosts; the app must also allow cleartext traffic for that host | Rejects `UNIMPLEMENTED` |
 | Sign-in with `presentation: 'system'` | `ASWebAuthenticationSession` | Auth Tab when the browser supports one, otherwise a Custom Tab | Not applicable |
 
 ## Known limitations
@@ -335,6 +340,8 @@ For analytics, `capacitor-shopify-checkout-kit/analytics` provides `toAnalyticsE
 - Payment methods that hand off to another app (bank apps, buy now pay later) need a way back into your app: Universal Links on iOS and App Links on Android, on your own domain. The plugin does not set these up and the guide does not cover them yet; see Shopify's [offsite payments](https://shopify.dev/docs/storefronts/mobile/checkout-kit/offsite-payments) page.
 - **Android: no file uploads, camera or microphone in checkout.** The plugin cancels file pickers and denies camera and microphone requests from the checkout page, so a payment method that asks for a document or ID photo (some buy now pay later providers do) cannot be completed on Android. iOS handles these natively. Ordinary checkouts do not ask for them. See [Platform differences](#platform-differences).
 - Accelerated checkout buttons (Apple Pay and Shop Pay buttons outside checkout) are not wrapped.
+- `registerDevice` is unit tested on iOS and Android, but has not yet been run on a device against a real server. See [Test coverage](docs/GUIDE.md#test-coverage).
+- `storeDomain` must be the store's `<store>.myshopify.com` domain; custom domains are rejected.
 - Web apps and PWAs are not supported; see the note at the top of this page.
 
 ## FAQ
@@ -394,6 +401,7 @@ Only as a fallback. `present` navigates the page to the checkout URL and no even
 * [`getCustomerProfile()`](#getcustomerprofile)
 * [`deleteCustomerAddress(...)`](#deletecustomeraddress)
 * [`setDefaultCustomerAddress(...)`](#setdefaultcustomeraddress)
+* [`registerDevice(...)`](#registerdevice)
 * [Interfaces](#interfaces)
 * [Type Aliases](#type-aliases)
 
@@ -579,8 +587,8 @@ configureStorefront(options: StorefrontOptions) => Promise<void>
 
 Sets the Storefront API settings `checkPendingCheckout` and `presentCart` use. Not needed when
 you call `configureCustomerAccounts`, whose settings are used otherwise. Resolves without a
-network request. Rejects `INVALID_OPTIONS` when the domain or token is missing or the domain has a
-scheme, path or port, on every platform. On the web the settings are kept in memory for `presentCart`
+network request. Rejects `INVALID_OPTIONS` when the domain or token is missing or the domain is not a
+`&lt;store&gt;.myshopify.com` host, on every platform. On the web the settings are kept in memory for `presentCart`
 only (lost when the page reloads); `checkPendingCheckout` still reports `none` there.
 
 | Param         | Type                                                            |
@@ -688,7 +696,8 @@ session for that shop and client. Call it once at start-up, before any other cus
 Calling it again with the same settings changes nothing and resolves with the current session (so a
 reload or a second call on resume cannot start a second account over the same stored session); with
 different settings it replaces them. Resolves with the loaded session (no network request).
-Rejects `INVALID_OPTIONS`; web rejects `UNIMPLEMENTED`.
+Rejects `INVALID_OPTIONS` (including a `storeDomain` that is not `&lt;store&gt;.myshopify.com`); web rejects
+`UNIMPLEMENTED`.
 
 | Param         | Type                                                                      |
 | ------------- | ------------------------------------------------------------------------- |
@@ -814,6 +823,9 @@ call `signOutCustomer({ cartId })` again after the attach has settled.
 
 A `presentCart` still in flight needs nothing from you: it does not present a cart for a customer who
 has signed out (it rejects `NOT_SIGNED_IN`, or presents a new anonymous cart if attaching failed).
+
+It does not unregister a device registered with `registerDevice`: your server is not told. Remove the device
+from your server before you call this.
 
 Preload again afterwards if you want a cached checkout. Rejects `NOT_CONFIGURED`, or on Android
 `REQUEST_FAILED` for an unexpected native error; web rejects `UNIMPLEMENTED`.
@@ -1167,6 +1179,52 @@ profile again before assuming nothing changed (repeating this call is harmless).
 --------------------
 
 
+### registerDevice(...)
+
+```typescript
+registerDevice(options: RegisterDeviceOptions) => Promise<RegisterDeviceResult>
+```
+
+Registers this device with your own server so it can send push notifications to the signed-in customer. The
+plugin POSTs JSON `{ platform, pushToken, liveActivityToken?, pushToStartToken?, appVersion? }` to
+`&lt;serverUrl&gt;/devices` from native code, with the headers `Authorization: Bearer &lt;access token&gt;` and
+`Content-Type: application/json`, where the access token is the signed-in customer's <a href="#customer">Customer</a> Account API
+access token. Your server can check it against the <a href="#customer">Customer</a> Account API and learn the customer's ID from
+the answer.
+
+The access token is read from the plugin's own session and never passes through JavaScript: that is the reason
+this is a plugin method and not a `fetch` in your app. The servers it may be sent to are listed natively in
+`plugins.ShopifyCheckoutKit.deviceServerOrigins` (see `serverUrl` of the options), so a script
+injected into the web view can neither read the token nor redirect it to a server of its own. It is refreshed first when it is about to expire, and
+once more when the server answers 401 (as the order and profile reads do). It is never logged and never
+put in a rejection message. Call it again after the push token changes or the customer signs in; the server
+should treat it as an upsert keyed on the push token, so a device belongs to one customer at a time.
+
+**Your server receives the customer's full <a href="#customer">Customer</a> Account API access token** (with the default scopes it can
+read and change the customer's account). Use it to identify the customer, and do not log or store it.
+
+**Signing out does not unregister the device.** The plugin has no unregister call and `signOutCustomer` tells
+your server nothing: remove the device from your server (by push token) before signing out, or it keeps
+receiving that customer's notifications. A session that expires leaves it registered too.
+
+Resolves `{ ok: true }` when the server answers HTTP 200. Rejects with a {@link RegisterDeviceRejectCode}.
+Order of checks on iOS and Android: `NOT_CONFIGURED` first (`configureCustomerAccounts` not called, or no
+usable `deviceServerOrigins`), then `serverUrl` (`INVALID_ARGUMENT`, then `FORBIDDEN_SERVER` when its origin is
+not listed), then the other arguments (`INVALID_ARGUMENT`), then the session, then the request. So a bad
+argument rejects `INVALID_ARGUMENT` even when nobody is signed in, but not before `configureCustomerAccounts`
+has been called. Web rejects `UNIMPLEMENTED`.
+
+| Param         | Type                                                                    |
+| ------------- | ----------------------------------------------------------------------- |
+| **`options`** | <code><a href="#registerdeviceoptions">RegisterDeviceOptions</a></code> |
+
+**Returns:** <code>Promise&lt;<a href="#registerdeviceresult">RegisterDeviceResult</a>&gt;</code>
+
+**Since:** 0.3.0
+
+--------------------
+
+
 ### Interfaces
 
 
@@ -1306,11 +1364,11 @@ Options for `respondToGeolocationRequest`.
 Storefront API settings, passed to `configureStorefront`. Both values are public: the token is the
 public Storefront API token the app already uses for its cart.
 
-| Prop                        | Type                | Description                                                               |
-| --------------------------- | ------------------- | ------------------------------------------------------------------------- |
-| **`storeDomain`**           | <code>string</code> | The store's `*.myshopify.com` domain, host only: no scheme, path or port. |
-| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token.                                       |
-| **`apiVersion`**            | <code>string</code> | Storefront API version. Default `2026-10`.                                |
+| Prop                        | Type                | Description                                                                                                                                                                                                                                                                                                                            |
+| --------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`storeDomain`**           | <code>string</code> | The store's `&lt;store&gt;.myshopify.com` domain, host only: letters, digits and hyphens before `.myshopify.com`, no scheme, path or port. A custom domain (such as `shop.example.com`) rejects `INVALID_OPTIONS`, because the plugin sends tokens to this host. Surrounding whitespace is ignored and the domain is used lower-cased. |
+| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token.                                                                                                                                                                                                                                                                                                    |
+| **`apiVersion`**            | <code>string</code> | Storefront API version: `YYYY-MM` (such as `2026-10`) or `unstable`. Absent or blank means `2026-10`; surrounding whitespace is ignored. Anything else rejects `INVALID_OPTIONS`, because the value is part of the request URL.                                                                                                        |
 
 
 #### PresentCartResult
@@ -1389,14 +1447,14 @@ identifiers, not secrets: the Storefront API token is the public one the app alr
 The store needs new customer accounts and a Headless storefront whose <a href="#customer">Customer</a> Account API
 client is of type **Public (mobile app)**; see "<a href="#customer">Customer</a> sign-in" in docs/GUIDE.md.
 
-| Prop                        | Type                | Description                                                                                                                                                                           |
-| --------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`shopId`**                | <code>string</code> | The numeric shop ID, as in `https://shopify.com/{shopId}/account`. Digits only.                                                                                                       |
-| **`clientId`**              | <code>string</code> | Client ID of the storefront's <a href="#customer">Customer</a> Account API client (type Public (mobile app)).                                                                         |
-| **`storeDomain`**           | <code>string</code> | The store's `*.myshopify.com` domain, used for Storefront API cart calls.                                                                                                             |
-| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token, used for `attachCustomerToCart` and `signOutCustomer`, and by `checkPendingCheckout` and `presentCart` when `configureStorefront` was not called. |
-| **`apiVersion`**            | <code>string</code> | API version for the Storefront and <a href="#customer">Customer</a> Account APIs. Default `2026-10`.                                                                                  |
-| **`scopes`**                | <code>string</code> | OAuth scopes. Default `openid email customer-account-api:full`.                                                                                                                       |
+| Prop                        | Type                | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`shopId`**                | <code>string</code> | The numeric shop ID, as in `https://shopify.com/{shopId}/account`. Digits only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **`clientId`**              | <code>string</code> | Client ID of the storefront's <a href="#customer">Customer</a> Account API client (type Public (mobile app)).                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **`storeDomain`**           | <code>string</code> | The store's `&lt;store&gt;.myshopify.com` domain, used for Storefront API cart calls, which carry the customer's access token. The same rule as <a href="#storefrontoptions">`StorefrontOptions.storeDomain`</a>: any other host rejects `INVALID_OPTIONS`. A saved session is used only with the domain it was signed in under; with another one the customer is signed out (the session stays stored). A session saved by a plugin version before 0.3.0 is bound to the domain first configured after the upgrade, so upgrading signs nobody out. |
+| **`storefrontAccessToken`** | <code>string</code> | Public Storefront API access token, used for `attachCustomerToCart` and `signOutCustomer`, and by `checkPendingCheckout` and `presentCart` when `configureStorefront` was not called.                                                                                                                                                                                                                                                                                                                                                               |
+| **`apiVersion`**            | <code>string</code> | API version for the Storefront and <a href="#customer">Customer</a> Account APIs. Default `2026-10`. The same rule as <a href="#storefrontoptions">`StorefrontOptions.apiVersion`</a>: `YYYY-MM` or `unstable`, else `INVALID_OPTIONS`.                                                                                                                                                                                                                                                                                                             |
+| **`scopes`**                | <code>string</code> | OAuth scopes. Default `openid email customer-account-api:full`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 
 #### SignInCustomerOptions
@@ -1850,6 +1908,29 @@ Which saved address `deleteCustomerAddress` and `setDefaultCustomerAddress` act 
 | Prop            | Type                | Description                                                                                                                    |
 | --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | **`addressId`** | <code>string</code> | The address's global ID, `gid://shopify/CustomerAddress/...`, from <a href="#customerprofile">`CustomerProfile.addresses`</a>. |
+
+
+#### RegisterDeviceResult
+
+What `registerDevice` resolves with: the server answered HTTP 200.
+
+| Prop     | Type              | Description                               |
+| -------- | ----------------- | ----------------------------------------- |
+| **`ok`** | <code>true</code> | Always `true`; any other outcome rejects. |
+
+
+#### RegisterDeviceOptions
+
+Options of `registerDevice`.
+
+| Prop                    | Type                            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`serverUrl`**         | <code>string</code>             | Base URL of your own server; the plugin POSTs to `&lt;serverUrl&gt;/devices` (a trailing slash is ignored). Must be `https://` with a host, except in development: `http://` is accepted only for the hosts `localhost`, `127.0.0.1` and `10.0.2.2` (the Android emulator's name for the development machine). Anything else, a URL with user info (credentials such as `https://user:pw@host`), a query or a fragment rejects `INVALID_ARGUMENT`. It must also have exactly the origin (scheme, host ignoring case, port; `https://host` and `https://host:443` are the same) of one entry of `plugins.ShopifyCheckoutKit.deviceServerOrigins` in the app's `capacitor.config`, a list of origins such as `['https://app.example.com']` that only native code reads; no other URL ever receives the customer's token, whatever JavaScript asks for. An `http://` development origin is accepted only when it is listed there. Another origin rejects `FORBIDDEN_SERVER`; no usable entry in the list rejects `NOT_CONFIGURED`. Do not ship `http://` development origins in a release build: the token is then sent unencrypted to whatever answers there (on a phone, `localhost` is the phone itself, so any app listening on that port), and a script injected into the web view can ask for that. |
+| **`pushToken`**         | <code>string</code>             | The device's push token: the APNs token (hex) on iOS, the FCM registration token on Android. Not empty.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **`liveActivityToken`** | <code>string</code>             | iOS only: the push token of a running Live Activity. Optional; when given it must not be empty.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **`pushToStartToken`**  | <code>string</code>             | iOS only: the Live Activity push-to-start token. Optional; when given it must not be empty.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **`platform`**          | <code>'ios' \| 'android'</code> | The platform the tokens are for, sent as `platform`; anything else rejects `INVALID_ARGUMENT`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **`appVersion`**        | <code>string</code>             | Your app's version, sent as `appVersion`. Optional; when given it must not be empty.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 
 ### Type Aliases

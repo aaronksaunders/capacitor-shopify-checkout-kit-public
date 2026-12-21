@@ -109,3 +109,5 @@ export async function findLostOrder(): Promise<void> {
   }
 }
 ```
+
+The sample app does this in `demo-app/src/checkout/pendingOrder.ts`.

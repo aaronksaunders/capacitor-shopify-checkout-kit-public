@@ -69,6 +69,21 @@ describe('restore', () => {
   });
 });
 
+describe('adopt', () => {
+  it('makes another cart current and saves its id, keeping the id when it cannot be fetched', async () => {
+    const { api, store, storage } = setup();
+    api.fetchCart.mockResolvedValueOnce(makeCart('c2'));
+    await store.adopt('c2');
+    expect(store.get().cart?.id).toBe('c2');
+    expect(storage.data.get(CART_ID_KEY)).toBe('c2');
+
+    api.fetchCart.mockRejectedValueOnce(new StorefrontError('offline', 'x'));
+    await store.adopt('c3');
+    expect(storage.data.get(CART_ID_KEY)).toBe('c3');
+    expect(store.get().error).toBeInstanceOf(StorefrontError);
+  });
+});
+
 describe('add', () => {
   it('creates a cart on the first add and saves its id', async () => {
     const { api, store, storage } = setup();

@@ -13,7 +13,6 @@ const plugin = vi.hoisted(() => ({
   setDefaultCustomerAddress: vi.fn(),
 }));
 vi.mock('capacitor-shopify-checkout-kit', () => ({ ShopifyCheckoutKit: plugin }));
-vi.mock('../src/orders', () => ({ ensureAccounts: vi.fn().mockResolvedValue(undefined) }));
 
 import { deleteLastAddress, listAddresses, makeSecondDefault } from '../src/addresses';
 

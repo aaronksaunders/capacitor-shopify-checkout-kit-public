@@ -10,11 +10,8 @@
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
 import type { CustomerProfile } from 'capacitor-shopify-checkout-kit';
 
-import { ensureAccounts } from './orders';
-
 /** Reads the signed-in customer's profile, including every saved address (up to 20). */
-export async function listAddresses(): Promise<CustomerProfile> {
-  await ensureAccounts();
+export function listAddresses(): Promise<CustomerProfile> {
   return ShopifyCheckoutKit.getCustomerProfile();
 }
 

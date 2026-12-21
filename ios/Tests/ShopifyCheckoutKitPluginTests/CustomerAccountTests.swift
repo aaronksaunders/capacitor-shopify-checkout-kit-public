@@ -402,8 +402,7 @@ final class CustomerAccountTests: XCTestCase {
         let payload = try await makeAccount().completeSignIn(code: "code", verifier: "verifier")
 
         let token = form(http.requests(to: "/oauth/token")[0])
-        XCTAssertEqual(token["grant_type"], "authorization_code")
-        XCTAssertEqual(token["code_verifier"], "verifier")
+        XCTAssertEqual([token["grant_type"], token["code_verifier"]], ["authorization_code", "verifier"])
         XCTAssertEqual(token["redirect_uri"], "shop.123.app://callback")
         XCTAssertEqual(http.requests(to: "/account/customer/api/2026-10/graphql")[0]
             .value(forHTTPHeaderField: "Authorization"), "a1")
@@ -411,7 +410,9 @@ final class CustomerAccountTests: XCTestCase {
         XCTAssertEqual((payload["customer"] as? [String: Any])?["email"] as? String, "ada@example.com")
         XCTAssertEqual(payload["expiresAt"] as? Double, (clock.now.timeIntervalSince1970 + 3600) * 1000)
         XCTAssertFalse("\(payload)".contains("a1"), "tokens must not reach JavaScript")
-        XCTAssertNotNil(store.items["123:client"])
+        // The session is stored with its store domain (see StoreDomainTests).
+        let blob = try XCTUnwrap(store.items["123:client"])
+        XCTAssertEqual(try JSONDecoder().decode(StoredCustomerSession.self, from: blob).storeDomain, "shop.myshopify.com")
     }
 
     func testSessionSurvivesANewAccountInstance() async throws {

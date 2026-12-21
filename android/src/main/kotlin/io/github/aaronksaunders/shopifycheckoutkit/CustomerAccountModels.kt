@@ -8,7 +8,7 @@ internal data class CustomerAccountConfig(
     val shopId: String,
     /** Customer Account API client ID (Public (mobile app) client). */
     val clientId: String,
-    /** `*.myshopify.com` domain for Storefront API calls. */
+    /** `<store>.myshopify.com` domain for Storefront API calls, lower-cased (see [StoreDomain]). */
     val storeDomain: String,
     /** Public Storefront API token. */
     val storefrontAccessToken: String,
@@ -30,23 +30,24 @@ internal data class CustomerAccountConfig(
 
         /**
          * Reads the JavaScript options (`null` for absent keys). Throws `INVALID_OPTIONS` when a required
-         * value is missing, the shop ID is not all digits, or the store domain has a scheme or path.
+         * value is missing, the shop ID is not all digits, the store domain is not a `<store>.myshopify.com` host
+         * (see [StoreDomain]), or `apiVersion` is malformed (see [ApiVersion]).
          */
         fun parse(option: (String) -> String?): CustomerAccountConfig {
             fun text(key: String) = option(key)?.trim()?.takeIf { it.isNotEmpty() }
             val shopId = text("shopId")?.takeIf { id -> id.all { it in '0'..'9' } }
             val clientId = text("clientId")
-            val storeDomain = text("storeDomain")?.takeIf { !it.contains('/') && !it.contains(':') }
+            val storeDomain = StoreDomain.normalize(option("storeDomain"))
             val token = text("storefrontAccessToken")
             if (shopId == null || clientId == null || storeDomain == null || token == null) {
                 throw CustomerAuth.Failure(
                     "INVALID_OPTIONS",
-                    "shopId (digits), clientId, storeDomain (host only) and storefrontAccessToken are required.",
+                    "shopId (digits), clientId, storeDomain (<store>.myshopify.com) and storefrontAccessToken are required.",
                 )
             }
             return CustomerAccountConfig(
                 shopId, clientId, storeDomain, token,
-                text("apiVersion") ?: DEFAULT_API_VERSION, text("scopes") ?: DEFAULT_SCOPES,
+                ApiVersion.parse(option("apiVersion")), text("scopes") ?: DEFAULT_SCOPES,
             )
         }
     }
@@ -76,11 +77,16 @@ internal data class StoredCustomerSession(
     val expiresAtMs: Long,
     /** The customer read at sign-in. */
     val customer: StoredCustomer,
+    /**
+     * Store domain the session was signed in under; [CustomerAccount] uses it only with that domain. `null` only in
+     * a session stored by a build older than 0.3.0, which [CustomerAccount] binds to its domain when it loads it.
+     */
+    val storeDomain: String? = null,
 ) {
     /** Serialises for [CustomerSessionStore]. */
     fun toJson(): String = JSONObject()
         .put("accessToken", accessToken).put("refreshToken", refreshToken).put("idToken", idToken)
-        .put("expiresAtMs", expiresAtMs)
+        .put("expiresAtMs", expiresAtMs).put("storeDomain", storeDomain)
         .put(
             "customer",
             JSONObject().put("id", customer.id).put("email", customer.email)
@@ -101,6 +107,7 @@ internal data class StoredCustomerSession(
                     customer.getString("id"), customer.optStringOrNull("email"),
                     customer.optStringOrNull("firstName"), customer.optStringOrNull("lastName"),
                 ),
+                json.optStringOrNull("storeDomain"),
             )
         }.getOrNull()
     }

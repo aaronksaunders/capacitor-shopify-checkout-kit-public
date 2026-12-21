@@ -1,7 +1,9 @@
 # Checkout Kit example app
 
 A vanilla TypeScript + Vite Capacitor app that exercises `capacitor-shopify-checkout-kit`: configure,
-preload, present and dismiss, with every plugin event and call result in an on-screen log.
+preload, present and dismiss, with every plugin event and call result in an on-screen log. It also shows customer
+sign-in with Face ID or a fingerprint, using
+[`capacitor-shopify-biometric-sign-in`](../packages/biometric-sign-in/README.md) from this repository.
 
 ## Requirements
 
@@ -58,9 +60,15 @@ device language is sent as `locale`. List addresses reads the saved addresses, M
 non-default one (Shopify refuses to delete the default). Both need the `customer_write_customers` permission.
 Results appear in the event log.
 
+Sign-in is handled by the biometric sign-in package, set up in `src/accounts.ts`. Once signed in, tap **Use Face ID to
+sign in**; **Sign out** then keeps the Shopify session, and **Sign in with Face ID** replaces the email code. Enrol a
+biometric first (iOS Simulator: Features > Face ID > Enrolled). The first start of an installation ends a session
+that is already stored. What the package guarantees, and what the biometric check does not protect against, is in its
+[README](../packages/biometric-sign-in/README.md).
+
 ## 3. Build and run
 
-The app uses the plugin in the parent folder. From the repository root:
+The app uses the plugin in the parent folder and the package in `packages/biometric-sign-in/`. From the repository root:
 
 ```bash
 npm install
@@ -69,12 +77,19 @@ npm install
 Then, from `example-app/`:
 
 ```bash
+npm run plugin:refresh
+```
+
+```bash
 npm install
 ```
 
 ```bash
 npm run sync
 ```
+
+`plugin:refresh` comes first: it builds the sign-in package into `vendor/`, and `npm install` fails on a fresh clone
+while that file is missing.
 
 ```bash
 npx cap run ios --list          # list simulators and devices
@@ -91,10 +106,10 @@ npx cap run ios
 npx cap run android
 ```
 
-Run `npm run sync` again after changing `.env`, the app or the plugin. `.npmrc` makes npm install a
-copy of the plugin rather than a symlink, so `cap sync` rewrites the copy's `Package.swift` and
-leaves the repository's alone. `npm run sync` rebuilds the plugin, refreshes that copy, builds the app
-and syncs; a plain `npx cap sync` would keep the old copy.
+Run `npm run sync` again after changing `.env`, the app, the plugin or the sign-in package. `.npmrc` makes npm
+install a copy of the plugin rather than a symlink, so `cap sync` rewrites the copy's `Package.swift` and
+leaves the repository's alone. `npm run sync` rebuilds the plugin and the package, refreshes those copies, builds the
+app and syncs; a plain `npx cap sync` would keep the old copies.
 
 ## Using the app
 
@@ -113,7 +128,7 @@ declines Android geolocation requests because it declares no location permission
 
 ## Unit tests
 
-The Storefront client, the log and the sample controls are covered by Vitest:
+The Storefront client, the log, the sign-in settings and the sample controls are covered by Vitest:
 
 ```bash
 npm run test:coverage

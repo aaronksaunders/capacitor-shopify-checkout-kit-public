@@ -187,6 +187,25 @@ export function createCartStore(deps: CartStoreDeps) {
       return enqueue(forget);
     },
 
+    /**
+     * Makes `newCartId` the cart, for example the copy without a customer that replaces a cart after a
+     * sign-out (checkout/accountCart.ts). Keeps the ID even when the cart cannot be fetched now; then
+     * `error` is set, as in `restore`.
+     */
+    adopt(newCartId: string): Promise<void> {
+      return enqueue(async () => {
+        cartId = newCartId;
+        await deps.storage.set(CART_ID_KEY, newCartId);
+        try {
+          const cart = await deps.api.fetchCart(newCartId);
+          if (cart) await accept(cart);
+          else await forget();
+        } catch (error) {
+          patch({ error });
+        }
+      });
+    },
+
     /** Clears `error`, for example when its toast is dismissed. */
     clearError(): void {
       patch({ error: null });

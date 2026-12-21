@@ -51,6 +51,10 @@ Yes. It is the store's real checkout, so Shop Pay, discount codes and checkout e
 
 Only as a fallback. See [The web fallback](/guides/web-fallback/).
 
+## Can Customers Sign in with Face ID or a Fingerprint?
+
+Yes, after their first sign-in on the device, which is always Shopify's email code. The app keeps the plugin's Shopify session when they sign out and asks for Face ID before showing their account again. That check is made in JavaScript: it does not lock the session itself (see [Biometric sign-in](/guides/biometric-sign-in/)). The plugin has no option for it; the [`capacitor-shopify-biometric-sign-in`](/guides/biometric-sign-in/) package does this.
+
 ## Can I Read the Order Number?
 
 Yes. `checkoutComplete` carries `checkout.order`: `label` is the human-readable order label (such as an order number) when the store provides one, `id` is the order GID and `permalink_url` is the order page. See [Reading checkout data](/guides/reading-checkout-data/).

@@ -10,6 +10,8 @@ const { getCustomerOrders, getOrderTracking } = vi.hoisted(() => ({
   getOrderTracking: vi.fn(),
 }));
 vi.mock('capacitor-shopify-checkout-kit', () => ({ ShopifyCheckoutKit: { getCustomerOrders, getOrderTracking } }));
+/** Reads go straight through; the package's own guard is tested in packages/biometric-sign-in. */
+vi.mock('./accounts', () => ({ accounts: { customerRead: (read: () => unknown) => read() } }));
 
 import {
   DEFAULT_QUERY,

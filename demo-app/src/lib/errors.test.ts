@@ -41,6 +41,12 @@ describe('describeCheckoutFailure', () => {
 });
 
 describe('describeRejection', () => {
+  it('says the sign-in changed when attaching the customer was refused', () => {
+    for (const code of ['NOT_SIGNED_IN', 'SESSION_EXPIRED']) {
+      expect(describeRejection(code as never).title).toBe('Your sign-in changed');
+    }
+  });
+
   it('explains invalid URLs and falls back for the rest', () => {
     expect(describeRejection('INVALID_URL').message).toContain('valid checkout link');
     expect(describeRejection(undefined).message).toBe('Please try again in a moment.');

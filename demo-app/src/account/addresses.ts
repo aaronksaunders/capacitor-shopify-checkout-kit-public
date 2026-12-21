@@ -15,6 +15,7 @@ import type { CustomerProfile, CustomerSavedAddress } from 'capacitor-shopify-ch
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
 
 import type { FriendlyError } from '../lib/errors';
+import { accounts } from './accounts';
 import { storeWrite } from './profile';
 
 /** What one row of the list may do. */
@@ -65,12 +66,12 @@ export function limitNote(profile: CustomerProfile): string | undefined {
 
 /** Deletes a saved address. Resolves with the refreshed profile (also stored in `profileStore`); rejects like the plugin. */
 export async function removeAddress(addressId: string): Promise<CustomerProfile> {
-  return storeWrite(ShopifyCheckoutKit.deleteCustomerAddress({ addressId }));
+  return storeWrite(accounts.customerRead(() => ShopifyCheckoutKit.deleteCustomerAddress({ addressId })));
 }
 
 /** Makes a saved address the default. Resolves with the refreshed profile (also stored in `profileStore`); rejects like the plugin. */
 export async function makeDefault(addressId: string): Promise<CustomerProfile> {
-  return storeWrite(ShopifyCheckoutKit.setDefaultCustomerAddress({ addressId }));
+  return storeWrite(accounts.customerRead(() => ShopifyCheckoutKit.setDefaultCustomerAddress({ addressId })));
 }
 
 /** A message for a failed address call. An expired session asks the shopper to sign in again. */

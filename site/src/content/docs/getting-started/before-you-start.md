@@ -20,7 +20,7 @@ The scope names come from Shopify's access-scope reference. The Headless channel
 
 Without these permissions, the Storefront API answers with an error in the GraphQL `errors` array, or the product query returns an empty list. We have not confirmed Shopify's exact error text.
 
-Your store domain is the `*.myshopify.com` domain, written below as `{your-store}.myshopify.com`. You find it in Shopify admin under Settings → Domains.
+Your store domain is the `*.myshopify.com` domain, written below as `{your-store}.myshopify.com`. You find it in Shopify admin under Settings → Domains. The plugin accepts only this form in `storeDomain`, not a custom domain, because it sends tokens to that host.
 
 :::caution[Keep secrets out of the app]
 
@@ -59,7 +59,7 @@ export async function firstVariantId(storeDomain: string, storefrontAccessToken:
 
 **Symptoms:** an empty `products` list means the product is not published to the Headless storefront, or the token lacks the product listings permission. An error from `cartCreate` (next section) usually means the token lacks the checkouts permissions.
 
-`2026-10` is the Storefront API version this plugin was tested with. Shopify retires old versions, so use a [currently supported version](https://shopify.dev/docs/api/usage/versioning).
+`2026-10` is the Storefront API version this plugin was tested with. `apiVersion` takes `YYYY-MM` or `unstable`; anything else rejects `INVALID_OPTIONS`. Shopify retires old versions, so use a [currently supported version](https://shopify.dev/docs/api/usage/versioning).
 
 ## 3. Development Stores Have a Storefront Password
 

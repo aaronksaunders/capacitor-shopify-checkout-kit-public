@@ -21,8 +21,14 @@ import org.json.JSONObject
  *
  * Retirement: [retire] ends this account for good (used when `configureCustomerAccounts` replaces it with one for
  * different settings). A retired account never saves, clears or deletes the stored session and never calls
- * [onExpired], and its [completeSignIn] throws `NOT_SIGNED_IN`, so a request still running on it cannot undo a
+ * [onExpired], and its [completeSignIn] and [validAccessToken] throw `NOT_SIGNED_IN` (also when it is retired while
+ * a refresh is in flight, whatever that refresh answered; as on iOS), so a request still running on it cannot undo a
  * sign-out made through its replacement or write a session the replacement does not know about.
+ *
+ * Store domain: a session records the [CustomerAccountConfig.storeDomain] it was signed in under. An account for
+ * another domain (same shop ID and client) behaves as signed out and leaves the stored session in place, so the
+ * access token is only used with the domain the customer signed in under. A session stored before 0.3.0 has no
+ * domain: it is kept and bound to this account's domain when loaded, so an upgrade signs nobody out.
  *
  * Storage failures: an exception from [store] never escapes. When saving fails, the session stays
  * in memory and sign-in or refresh returns normally, but the session does not survive an app
@@ -64,12 +70,23 @@ internal class CustomerAccount(
     var stored: StoredCustomerSession? = null
         private set
 
-    /** Loads the saved session. A store that throws counts as no session; an unreadable blob is deleted. */
+    /**
+     * Loads the saved session. A store that throws counts as no session; an unreadable blob is deleted. See "Store
+     * domain" above for a session of another domain, or of none. A failed write of the domain keeps the old blob.
+     */
     init {
         val blob = storeCall("load") { store.load(config.storageKey) }
         if (blob != null) {
-            stored = StoredCustomerSession.fromJson(blob)
-            if (stored == null) storeCall("delete") { store.delete(config.storageKey) }
+            val session = StoredCustomerSession.fromJson(blob)
+            when {
+                session == null -> storeCall("delete") { store.delete(config.storageKey) }
+                session.storeDomain == null -> {
+                    val bound = session.copy(storeDomain = config.storeDomain)
+                    stored = bound
+                    storeCall("save") { store.save(config.storageKey, bound.toJson()) }
+                }
+                session.storeDomain == config.storeDomain -> stored = session
+            }
         }
     }
 
@@ -89,7 +106,7 @@ internal class CustomerAccount(
      */
     @Synchronized
     fun completeSignIn(code: String, verifier: String): JSONObject {
-        if (retired) throw CustomerAuth.Failure("NOT_SIGNED_IN", "This account was replaced by a new configuration.")
+        if (retired) throw superseded()
         val json = tokenRequest(
             mapOf(
                 "grant_type" to "authorization_code", "client_id" to config.clientId,
@@ -101,7 +118,7 @@ internal class CustomerAccount(
             ?: throw CustomerAuth.Failure("REQUEST_FAILED", "Token response had no access_token.")
         val session = StoredCustomerSession(
             accessToken, json.optStringOrNull("refresh_token"), json.optStringOrNull("id_token"), expiry(json),
-            fetchCustomer(accessToken),
+            fetchCustomer(accessToken), config.storeDomain,
         )
         save(session)
         return payload(session)
@@ -127,14 +144,22 @@ internal class CustomerAccount(
     /**
      * A usable access token, refreshing first when it expires within [REFRESH_MARGIN_MS], or always
      * with [forceRefresh] (used when Shopify rejected the token before its local expiry). Throws
-     * `NOT_SIGNED_IN`, `SESSION_EXPIRED` or `REQUEST_FAILED`.
+     * `NOT_SIGNED_IN`, `SESSION_EXPIRED` or `REQUEST_FAILED`. On a retired account it always throws `NOT_SIGNED_IN`:
+     * without a request when already retired, and in place of the refresh's result when retired during it.
      */
     @Synchronized
     fun validAccessToken(forceRefresh: Boolean = false): String {
+        if (retired) throw superseded()
         val session = stored ?: throw CustomerAuth.Failure("NOT_SIGNED_IN", "No customer is signed in.")
         if (!forceRefresh && session.expiresAtMs - now() > REFRESH_MARGIN_MS) return session.accessToken
-        return refresh(session).accessToken
+        val refreshed = runCatching { refresh(session) }
+        // [retire] does not take the lock, so it can run while the request is in flight.
+        if (retired) throw superseded()
+        return refreshed.getOrThrow().accessToken
     }
+
+    /** The failure of a call on a retired account. */
+    private fun superseded() = CustomerAuth.Failure("NOT_SIGNED_IN", "This account was replaced by a new configuration.")
 
     /**
      * Sends one query to the Customer Account API with a valid access token (refreshing it first when

@@ -89,7 +89,7 @@ On Android, Capacitor's bridge removes every plugin's listeners when the page st
 
 We saw this in about 1 in 5 Android runs, on an API 33 emulator with Android System WebView 109. It affects every Capacitor plugin and is not fixed in this one. Use one of these two patterns.
 
-Add listeners after the window `load` event:
+Add listeners after the window `load` event, as the sample app does in `example-app/src/main.ts`:
 
 ```ts
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';

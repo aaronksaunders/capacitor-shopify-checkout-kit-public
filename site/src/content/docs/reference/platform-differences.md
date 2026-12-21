@@ -22,4 +22,5 @@ description: "iOS, Android and web compared."
 | `getConfiguration().title` | Always set | Missing while the localized default is used | As configured |
 | `sdkVersion` | Native SDK version | Native SDK version | `web` |
 | Customer sign-in setup | None | `shopifyCustomerAccountShopId` in `variables.gradle` | Not supported: every customer method rejects `UNIMPLEMENTED` |
+| `registerDevice` | Native request with the customer's token, only to a `deviceServerOrigins` origin; `http://` for `localhost`, `127.0.0.1`, `10.0.2.2` only, and App Transport Security must allow it | Same hosts; the app must also allow cleartext traffic for that host | Rejects `UNIMPLEMENTED` |
 | Sign-in with `presentation: 'system'` | `ASWebAuthenticationSession` | Auth Tab when the browser supports one, otherwise a Custom Tab | Not applicable |

@@ -1,6 +1,7 @@
 /**
  * The one place the app's own checkout talks to the Checkout Kit plugin (the lost-order check goes
- * through pendingReport.ts, which the assistant shares). It follows "In a framework app (React,
+ * through pendingReport.ts, which the assistant shares; presenting and preloading the cart go through
+ * the account package, see accountCart.ts). It follows "In a framework app (React,
  * Angular, Vue)" in docs/GUIDE.md:
  *
  * - The plugin is configured and its listeners are added once per app run, by `initCheckout`, after
@@ -127,11 +128,16 @@ export function onCheckoutOutcome(subscriber: (outcome: CheckoutOutcome) => void
  * Opens the native checkout sheet once setup has finished. Resolves `true` when a sheet starts to
  * open, `false` when one is already open or closing. Rejects with the plugin's error (its `code` is
  * a `CheckoutRejectCode`) when the URL is invalid or nothing could be presented. `cartId` lets the
- * plugin remember the cart for `checkPendingOrder`.
+ * plugin remember the cart for `checkPendingOrder`. `present` replaces the plugin call, for checkout that
+ * goes through the account package (accountCart.ts).
  */
-export async function openCheckout(checkoutUrl: string, cartId?: string): Promise<boolean> {
+export async function openCheckout(
+  checkoutUrl: string,
+  cartId?: string,
+  present: () => Promise<{ presented: boolean }> = () => ShopifyCheckoutKit.present({ url: checkoutUrl, cartId }),
+): Promise<boolean> {
   await initCheckout();
-  const { presented } = await ShopifyCheckoutKit.present({ url: checkoutUrl, cartId });
+  const { presented } = await present();
   return presented;
 }
 
@@ -170,11 +176,15 @@ export async function checkPendingOrder(): Promise<PendingCheckoutResult | null>
  * Preloads checkout for `checkoutUrl` so the sheet opens faster, or discards the preload when
  * `checkoutUrl` is `null` (an empty cart). Each call refreshes the preload, so call it after every
  * cart change. Waits for `initCheckout`, because `configure` clears any earlier preload. A failed
- * preload never fires `checkoutFail`; `present` then loads checkout normally.
+ * preload never fires `checkoutFail`; `present` then loads checkout normally. `preload` replaces the
+ * plugin call, like `openCheckout`'s `present`.
  */
-export async function preloadCheckout(checkoutUrl: string | null): Promise<void> {
+export async function preloadCheckout(
+  checkoutUrl: string | null,
+  preload: (url: string) => Promise<void> = (url) => ShopifyCheckoutKit.preload({ url }),
+): Promise<void> {
   await initCheckout();
-  if (checkoutUrl) await ShopifyCheckoutKit.preload({ url: checkoutUrl });
+  if (checkoutUrl) await preload(checkoutUrl);
   else await ShopifyCheckoutKit.clearPreload();
 }
 

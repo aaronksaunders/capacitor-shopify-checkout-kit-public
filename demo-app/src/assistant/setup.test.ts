@@ -19,6 +19,7 @@ const fakes = vi.hoisted(() => ({
     addListener: vi.fn(),
   },
   settings: { devStoreWorkaround: false },
+  accounts: { isSignedIn: vi.fn(), present: vi.fn(), onAccountChange: vi.fn() },
   createAssistant: vi.fn(),
   createSessionTokenSource: vi.fn(),
   preferences: { get: vi.fn(), set: vi.fn(), remove: vi.fn() },
@@ -28,6 +29,7 @@ vi.mock('capacitor-shopify-assistant', () => ({
   createSessionTokenSource: fakes.createSessionTokenSource,
 }));
 vi.mock('capacitor-shopify-checkout-kit', () => ({ ShopifyCheckoutKit: fakes.plugin }));
+vi.mock('../account/accounts', () => ({ accounts: fakes.accounts }));
 vi.mock('@capacitor/preferences', () => ({ Preferences: fakes.preferences }));
 vi.mock('../services', () => ({ settings: { get: () => fakes.settings, subscribe: () => () => {} } }));
 
@@ -66,6 +68,10 @@ beforeEach(() => {
   for (const method of Object.values(fakes.plugin)) method.mockReset().mockResolvedValue(undefined);
   fakes.plugin.present.mockResolvedValue({ presented: true });
   fakes.plugin.checkPendingCheckout.mockResolvedValue({ status: 'none' });
+  fakes.accounts.isSignedIn.mockReset().mockReturnValue(true);
+  // The package's `present` passes the options on to the plugin.
+  fakes.accounts.present.mockReset().mockImplementation((options) => fakes.plugin.present(options));
+  fakes.accounts.onAccountChange.mockReset().mockReturnValue(() => {});
 });
 
 afterEach(() => {
@@ -152,6 +158,30 @@ describe('assistant', () => {
       expect(fakes.plugin[method].mock.calls[0][0]).toBe('first');
     },
   );
+
+  it('treats a customer signed out of the app as signed out, and says so when it happens', async () => {
+    await load();
+    const { plugin } = config();
+    fakes.accounts.isSignedIn.mockReturnValue(false);
+    expect(await plugin.getCustomerSession()).toEqual({ signedIn: false });
+    await expect(plugin.attachCustomerToCart({ cartId: 'c' })).rejects.toMatchObject({ code: 'NOT_SIGNED_IN' });
+    expect(fakes.plugin.attachCustomerToCart).not.toHaveBeenCalled();
+
+    const remove = vi.fn();
+    const stop = vi.fn();
+    fakes.plugin.addListener.mockResolvedValue({ remove });
+    fakes.accounts.onAccountChange.mockReturnValue(stop);
+    const listener = vi.fn();
+    const handle = await plugin.addListener('customerSessionChange', listener);
+    const [onChange] = fakes.accounts.onAccountChange.mock.lastCall!;
+    onChange({ kind: 'biometricSignIn' }, { customerChanged: false });
+    expect(listener).not.toHaveBeenCalled();
+    onChange({ kind: 'biometricSignIn' }, { customerChanged: true });
+    expect(listener).toHaveBeenCalledWith({ signedIn: false, reason: 'signedOut' });
+    await handle.remove();
+    expect(stop).toHaveBeenCalled();
+    expect(remove).toHaveBeenCalled();
+  });
 
   it('asks the plugin for the customer session', async () => {
     await load();

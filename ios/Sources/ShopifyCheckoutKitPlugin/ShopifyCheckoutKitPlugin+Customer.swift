@@ -160,6 +160,29 @@ extension ShopifyCheckoutKitPlugin {
         }
     }
 
+    /// Registers this device and its push tokens with the app's server, authenticated with the signed-in customer's
+    /// access token, read natively (see `DeviceRegistrar`). Resolves `{ok: true}` on HTTP 200. Rejects
+    /// `NOT_CONFIGURED` (also when `plugins.ShopifyCheckoutKit.deviceServerOrigins` in `capacitor.config` lists no usable
+    /// origin), `INVALID_ARGUMENT`, `FORBIDDEN_SERVER` (`serverUrl` is not one of those origins), `NOT_SIGNED_IN`,
+    /// `SESSION_EXPIRED`, `UNAUTHORIZED`, `SERVER_ERROR`, `NETWORK_ERROR` or `REQUEST_FAILED` (the token refresh failed
+    /// or an unexpected native error). The token never reaches JavaScript.
+    @objc func registerDevice(_ call: CAPPluginCall) {
+        guard let account = configuredAccount(call) else { return }
+        let options = call.options as? [String: Any] ?? [:]
+        // `getConfig()` is the plugin's own section of capacitor.config. A non-string entry is dropped (fewer origins,
+        // never more); Android treats such a config as unusable altogether. Both fail closed.
+        let registrar = DeviceRegistrar(token: { forceRefresh in try await account.validAccessToken(forceRefresh: forceRefresh) },
+                                        allowedOrigins: getConfig().getArray("deviceServerOrigins")?.compactMap { $0 as? String } ?? [],
+                                        http: NoRedirectHTTP())
+        Task {
+            do {
+                call.resolve(try await registrar.register(options))
+            } catch {
+                Self.reject(call, error)
+            }
+        }
+    }
+
     /// Deletes the saved address `addressId` and resolves with the refreshed profile (see
     /// `CustomerAddressWriter.delete`). Rejects `INVALID_OPTIONS` (no `addressId`), `ADDRESS_NOT_FOUND`,
     /// `DEFAULT_ADDRESS_DELETE`, `NOT_CONFIGURED`, `NOT_SIGNED_IN`, `SESSION_EXPIRED` or `REQUEST_FAILED`.

@@ -27,7 +27,7 @@ const fail = (code: 'cart_completed' | 'network_error'): CheckoutOutcome => ({
 });
 
 /** The app with a fake plugin: `present` runs `during` (events before it resolves) and resolves `result`. */
-function setup(initial: Cart | null = makeCart('c1', [['l1', 2]]), presentUrl?: (cart: Cart) => Promise<string>) {
+function setup(initial: Cart | null = makeCart('c1', [['l1', 2]])) {
   let cart = initial;
   const session = new CheckoutSession();
   const seen: string[] = [];
@@ -58,38 +58,9 @@ function setup(initial: Cart | null = makeCart('c1', [['l1', 2]]), presentUrl?: 
     open: plugin.open,
     preload: plugin.preload,
     preloadDelayMs: 600,
-    presentUrl,
   });
   return { flow, plugin, actions, emit, seen, getCart: () => cart, setCart: (value: Cart | null) => (cart = value) };
 }
-
-describe('checkout flow: signed-in URL', () => {
-  it('presents the URL presentUrl resolves (the signed-in customer attached), not the stored one', async () => {
-    const app = setup(undefined, async (cart) => `${cart.checkoutUrl}&signed-in`);
-    expect(await app.flow.start()).toBeNull();
-    // The cart ID goes with it, so the plugin can report an order whose checkoutComplete was lost.
-    expect(app.plugin.open).toHaveBeenCalledWith(expect.stringContaining('&signed-in'), 'c1');
-  });
-
-  it('a second tap while presentUrl is still resolving is refused', async () => {
-    /** Resolves the pending `presentUrl`. */
-    let release: (url: string) => void = () => undefined;
-    const app = setup(undefined, () => new Promise<string>((resolve) => (release = resolve)));
-    const first = app.flow.start();
-    expect(await app.flow.start()).toBe(ALREADY_OPEN);
-    release('https://shop.example/cart/c/1');
-    expect(await first).toBeNull();
-    expect(app.plugin.open).toHaveBeenCalledTimes(1);
-  });
-
-  it('a presentUrl rejection is reported and leaves no checkout open', async () => {
-    const app = setup(undefined, async () => {
-      throw Object.assign(new Error('x'), { code: 'INVALID_URL' });
-    });
-    expect(await app.flow.start()).not.toBeNull();
-    expect(app.plugin.open).not.toHaveBeenCalled();
-  });
-});
 
 describe('checkout flow: start and outcomes', () => {
   it('happy path: present, complete, dismiss shows the order once and clears the cart', async () => {

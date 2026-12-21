@@ -72,3 +72,7 @@ Once the cart exists, `presentCart` can also reject with the codes of `present` 
 | `ADDRESS_NOT_FOUND` | No saved address of the customer has that ID. | Refresh the profile. |
 | `DEFAULT_ADDRESS_DELETE` | Shopify doesn't allow deleting the default address. | Make another address the default first. |
 | `UNIMPLEMENTED` | Web: every customer method rejects. | Run on iOS or Android. |
+
+## `registerDevice`
+
+`registerDevice` rejects with a `RegisterDeviceRejectCode`, listed with the order of its checks in [Register a device](../../guides/register-device/).

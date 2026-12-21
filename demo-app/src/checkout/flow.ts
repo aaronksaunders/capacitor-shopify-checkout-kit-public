@@ -31,12 +31,6 @@ export interface CheckoutFlowDeps {
   /** The URL to present or preload for a cart. Must not throw. */
   checkoutUrl(cart: Cart): string;
   /**
-   * The URL to present for a cart, when it has to be fetched (a signed-in customer is attached to the
-   * cart first, which returns a fresh URL). Optional; without it `start` presents `checkoutUrl(cart)`.
-   * May reject: the rejection is reported like a `present` rejection.
-   */
-  presentUrl?(cart: Cart): Promise<string>;
-  /**
    * `present` for the cart with ID `cartId`: resolves whether a sheet opened; rejects with a
    * `CheckoutRejectCode`.
    */
@@ -92,8 +86,7 @@ export function createCheckoutFlow(deps: CheckoutFlowDeps) {
       if (!hasLines(cart)) return EMPTY_CART;
       deps.session.begin(cart);
       try {
-        const url = deps.presentUrl ? await deps.presentUrl(cart) : deps.checkoutUrl(cart);
-        if (await deps.open(url, cart.id)) {
+        if (await deps.open(deps.checkoutUrl(cart), cart.id)) {
           deps.session.opened();
           return null;
         }

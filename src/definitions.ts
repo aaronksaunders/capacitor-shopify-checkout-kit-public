@@ -515,11 +515,18 @@ export type ShopifyCheckoutKitEventName =
  * @since 0.1.0
  */
 export interface StorefrontOptions {
-  /** The store's `*.myshopify.com` domain, host only: no scheme, path or port. */
+  /**
+   * The store's `<store>.myshopify.com` domain, host only: letters, digits and hyphens before `.myshopify.com`,
+   * no scheme, path or port. A custom domain (such as `shop.example.com`) rejects `INVALID_OPTIONS`, because the
+   * plugin sends tokens to this host. Surrounding whitespace is ignored and the domain is used lower-cased.
+   */
   storeDomain: string;
   /** Public Storefront API access token. */
   storefrontAccessToken: string;
-  /** Storefront API version. Default `2026-10`. */
+  /**
+   * Storefront API version: `YYYY-MM` (such as `2026-10`) or `unstable`. Absent or blank means `2026-10`; surrounding
+   * whitespace is ignored. Anything else rejects `INVALID_OPTIONS`, because the value is part of the request URL.
+   */
   apiVersion?: string;
 }
 
@@ -679,14 +686,23 @@ export interface CustomerAccountOptions {
   shopId: string;
   /** Client ID of the storefront's Customer Account API client (type Public (mobile app)). */
   clientId: string;
-  /** The store's `*.myshopify.com` domain, used for Storefront API cart calls. */
+  /**
+   * The store's `<store>.myshopify.com` domain, used for Storefront API cart calls, which carry the customer's
+   * access token. The same rule as `StorefrontOptions.storeDomain`: any other host rejects `INVALID_OPTIONS`.
+   * A saved session is used only with the domain it was signed in under; with another one the customer is
+   * signed out (the session stays stored). A session saved by a plugin version before 0.3.0 is bound to the
+   * domain first configured after the upgrade, so upgrading signs nobody out.
+   */
   storeDomain: string;
   /**
    * Public Storefront API access token, used for `attachCustomerToCart` and `signOutCustomer`, and by
    * `checkPendingCheckout` and `presentCart` when `configureStorefront` was not called.
    */
   storefrontAccessToken: string;
-  /** API version for the Storefront and Customer Account APIs. Default `2026-10`. */
+  /**
+   * API version for the Storefront and Customer Account APIs. Default `2026-10`.
+   * The same rule as `StorefrontOptions.apiVersion`: `YYYY-MM` or `unstable`, else `INVALID_OPTIONS`.
+   */
   apiVersion?: string;
   /** OAuth scopes. Default `openid email customer-account-api:full`. */
   scopes?: string;
@@ -850,6 +866,92 @@ export type CustomerAccountRejectCode =
   | 'ORDER_NOT_FOUND'
   | 'ADDRESS_NOT_FOUND'
   | 'DEFAULT_ADDRESS_DELETE'
+  | 'UNIMPLEMENTED';
+
+/**
+ * Options of `registerDevice`.
+ *
+ * @since 0.3.0
+ */
+export interface RegisterDeviceOptions {
+  /**
+   * Base URL of your own server; the plugin POSTs to `<serverUrl>/devices` (a trailing slash is ignored). Must be
+   * `https://` with a host, except in development: `http://` is accepted only for the hosts `localhost`,
+   * `127.0.0.1` and `10.0.2.2` (the Android emulator's name for the development machine). Anything else, a URL
+   * with user info (credentials such as `https://user:pw@host`), a query or a fragment rejects `INVALID_ARGUMENT`.
+   *
+   * It must also have exactly the origin (scheme, host ignoring case, port; `https://host` and
+   * `https://host:443` are the same) of one entry of `plugins.ShopifyCheckoutKit.deviceServerOrigins` in the app's
+   * `capacitor.config`, a list of origins such as `['https://app.example.com']` that only native code reads; no
+   * other URL ever receives the customer's token, whatever JavaScript asks for. An `http://` development origin is
+   * accepted only when it is listed there. Another origin rejects `FORBIDDEN_SERVER`; no usable entry in the list
+   * rejects `NOT_CONFIGURED`.
+   *
+   * Do not ship `http://` development origins in a release build: the token is then sent unencrypted to whatever
+   * answers there (on a phone, `localhost` is the phone itself, so any app listening on that port), and a script
+   * injected into the web view can ask for that.
+   */
+  serverUrl: string;
+
+  /** The device's push token: the APNs token (hex) on iOS, the FCM registration token on Android. Not empty. */
+  pushToken: string;
+
+  /** iOS only: the push token of a running Live Activity. Optional; when given it must not be empty. */
+  liveActivityToken?: string;
+
+  /** iOS only: the Live Activity push-to-start token. Optional; when given it must not be empty. */
+  pushToStartToken?: string;
+
+  /** The platform the tokens are for, sent as `platform`; anything else rejects `INVALID_ARGUMENT`. */
+  platform: 'ios' | 'android';
+
+  /** Your app's version, sent as `appVersion`. Optional; when given it must not be empty. */
+  appVersion?: string;
+}
+
+/**
+ * What `registerDevice` resolves with: the server answered HTTP 200.
+ *
+ * @since 0.3.0
+ */
+export interface RegisterDeviceResult {
+  /** Always `true`; any other outcome rejects. */
+  ok: true;
+}
+
+/**
+ * Codes `registerDevice` rejects with.
+ *
+ * - `INVALID_ARGUMENT`: a bad or empty `serverUrl`, token or `platform` (see {@link RegisterDeviceOptions}). Nothing
+ *   was sent.
+ * - `NOT_CONFIGURED`: `configureCustomerAccounts` has not been called since the app started, or
+ *   `plugins.ShopifyCheckoutKit.deviceServerOrigins` in `capacitor.config` has no usable origin.
+ * - `FORBIDDEN_SERVER`: `serverUrl` is not one of the configured `deviceServerOrigins`. Nothing was sent and the
+ *   token was not read.
+ * - `NOT_SIGNED_IN`: no customer is signed in, so there is no access token to send. Nothing was sent.
+ * - `SESSION_EXPIRED`: the token had to be refreshed and Shopify refused; the session was deleted (see
+ *   `CustomerAccountRejectCode`).
+ * - `UNAUTHORIZED`: your server answered HTTP 401 twice, the second time with a freshly refreshed token: it
+ *   rejected the customer's token.
+ * - `SERVER_ERROR`: your server answered any other status outside 200 to 299. A 2xx other than 200 is also this code.
+ * - `NETWORK_ERROR`: no answer from your server (offline, DNS or TLS failure, timeout). The server may or may not
+ *   have seen it.
+ * - `REQUEST_FAILED`: the customer's token refresh failed on the network or with a Shopify server error (before
+ *   anything was sent to your server), or an unexpected native error.
+ * - `UNIMPLEMENTED`: web.
+ *
+ * @since 0.3.0
+ */
+export type RegisterDeviceRejectCode =
+  | 'INVALID_ARGUMENT'
+  | 'NOT_CONFIGURED'
+  | 'FORBIDDEN_SERVER'
+  | 'REQUEST_FAILED'
+  | 'NOT_SIGNED_IN'
+  | 'SESSION_EXPIRED'
+  | 'UNAUTHORIZED'
+  | 'SERVER_ERROR'
+  | 'NETWORK_ERROR'
   | 'UNIMPLEMENTED';
 
 /**
@@ -1467,8 +1569,8 @@ export interface ShopifyCheckoutKitPlugin {
   /**
    * Sets the Storefront API settings `checkPendingCheckout` and `presentCart` use. Not needed when
    * you call `configureCustomerAccounts`, whose settings are used otherwise. Resolves without a
-   * network request. Rejects `INVALID_OPTIONS` when the domain or token is missing or the domain has a
-   * scheme, path or port, on every platform. On the web the settings are kept in memory for `presentCart`
+   * network request. Rejects `INVALID_OPTIONS` when the domain or token is missing or the domain is not a
+   * `<store>.myshopify.com` host, on every platform. On the web the settings are kept in memory for `presentCart`
    * only (lost when the page reloads); `checkPendingCheckout` still reports `none` there.
    *
    * @since 0.1.0
@@ -1546,7 +1648,8 @@ export interface ShopifyCheckoutKitPlugin {
    * Calling it again with the same settings changes nothing and resolves with the current session (so a
    * reload or a second call on resume cannot start a second account over the same stored session); with
    * different settings it replaces them. Resolves with the loaded session (no network request).
-   * Rejects `INVALID_OPTIONS`; web rejects `UNIMPLEMENTED`.
+   * Rejects `INVALID_OPTIONS` (including a `storeDomain` that is not `<store>.myshopify.com`); web rejects
+   * `UNIMPLEMENTED`.
    *
    * @since 0.1.0
    */
@@ -1628,6 +1731,9 @@ export interface ShopifyCheckoutKitPlugin {
    *
    * A `presentCart` still in flight needs nothing from you: it does not present a cart for a customer who
    * has signed out (it rejects `NOT_SIGNED_IN`, or presents a new anonymous cart if attaching failed).
+   *
+   * It does not unregister a device registered with `registerDevice`: your server is not told. Remove the device
+   * from your server before you call this.
    *
    * Preload again afterwards if you want a cached checkout. Rejects `NOT_CONFIGURED`, or on Android
    * `REQUEST_FAILED` for an unexpected native error; web rejects `UNIMPLEMENTED`.
@@ -1802,4 +1908,38 @@ export interface ShopifyCheckoutKitPlugin {
    * @since 0.1.0
    */
   setDefaultCustomerAddress(options: CustomerAddressLookup): Promise<CustomerProfile>;
+
+  /**
+   * Registers this device with your own server so it can send push notifications to the signed-in customer. The
+   * plugin POSTs JSON `{ platform, pushToken, liveActivityToken?, pushToStartToken?, appVersion? }` to
+   * `<serverUrl>/devices` from native code, with the headers `Authorization: Bearer <access token>` and
+   * `Content-Type: application/json`, where the access token is the signed-in customer's Customer Account API
+   * access token. Your server can check it against the Customer Account API and learn the customer's ID from
+   * the answer.
+   *
+   * The access token is read from the plugin's own session and never passes through JavaScript: that is the reason
+   * this is a plugin method and not a `fetch` in your app. The servers it may be sent to are listed natively in
+   * `plugins.ShopifyCheckoutKit.deviceServerOrigins` (see `serverUrl` of the options), so a script
+   * injected into the web view can neither read the token nor redirect it to a server of its own. It is refreshed first when it is about to expire, and
+   * once more when the server answers 401 (as the order and profile reads do). It is never logged and never
+   * put in a rejection message. Call it again after the push token changes or the customer signs in; the server
+   * should treat it as an upsert keyed on the push token, so a device belongs to one customer at a time.
+   *
+   * **Your server receives the customer's full Customer Account API access token** (with the default scopes it can
+   * read and change the customer's account). Use it to identify the customer, and do not log or store it.
+   *
+   * **Signing out does not unregister the device.** The plugin has no unregister call and `signOutCustomer` tells
+   * your server nothing: remove the device from your server (by push token) before signing out, or it keeps
+   * receiving that customer's notifications. A session that expires leaves it registered too.
+   *
+   * Resolves `{ ok: true }` when the server answers HTTP 200. Rejects with a {@link RegisterDeviceRejectCode}.
+   * Order of checks on iOS and Android: `NOT_CONFIGURED` first (`configureCustomerAccounts` not called, or no
+   * usable `deviceServerOrigins`), then `serverUrl` (`INVALID_ARGUMENT`, then `FORBIDDEN_SERVER` when its origin is
+   * not listed), then the other arguments (`INVALID_ARGUMENT`), then the session, then the request. So a bad
+   * argument rejects `INVALID_ARGUMENT` even when nobody is signed in, but not before `configureCustomerAccounts`
+   * has been called. Web rejects `UNIMPLEMENTED`.
+   *
+   * @since 0.3.0
+   */
+  registerDevice(options: RegisterDeviceOptions): Promise<RegisterDeviceResult>;
 }

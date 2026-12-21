@@ -87,3 +87,8 @@ label.checkbox {
   gap: 0.5rem;
   margin: 0.75rem 0;
 }
+
+/* The account screens toggle `hidden`; `.buttons` sets `display`, which would otherwise win over it. */
+[hidden] {
+  display: none !important;
+}

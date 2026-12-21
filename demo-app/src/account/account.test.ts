@@ -1,21 +1,49 @@
-// Unit tests for account.ts: signing out forgets the remembered sign-in email, so a shared device
-// does not prefill the previous customer's address, and `customerScope` tells one customer's session
-// from another's (and from signed out) so screens can drop the previous customer's data. The plugin and checkout are mocked.
+// Unit tests for account.ts: `customerSession` shows a customer only while they are signed in to the app,
+// signing out and "Not you?" forget the remembered sign-in email, so a shared device does not prefill the
+// previous customer's address, biometric results become messages, and `customerScope` tells one customer's
+// session from another's (and from signed out). The account package and checkout are mocked.
 // Run: npm test (from demo-app).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** Stands in for the plugin's sign-out. */
-const { signOutCustomer } = vi.hoisted(() => ({ signOutCustomer: vi.fn() }));
-vi.mock('capacitor-shopify-checkout-kit', () => ({ ShopifyCheckoutKit: { signOutCustomer } }));
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
+/** Stands in for the account package's instance. */
+const accounts = vi.hoisted(() => ({
+  startAccounts: vi.fn(),
+  stop: vi.fn(),
+  signOut: vi.fn(),
+  forgetThisDevice: vi.fn(),
+  signInWithBiometrics: vi.fn(),
+}));
+vi.mock('./accounts', () => ({
+  accounts,
+  customerAccountSettings: { shopId: '1', clientId: 'c', storeDomain: 's.example', storefrontAccessToken: 't' },
+}));
+vi.mock('capacitor-shopify-checkout-kit', () => ({ ShopifyCheckoutKit: {} }));
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } }));
 vi.mock('../checkout/checkout', () => ({ pageLoaded: () => Promise.resolve() }));
 
-import { customerScope, forgetSignInEmail, lastSignInEmail, signOut } from './account';
+import {
+  accountState,
+  customerScope,
+  customerSession,
+  forgetSignInEmail,
+  forgetThisDevice,
+  initAccount,
+  lastSignInEmail,
+  onAccountsStarted,
+  signInWithBiometric,
+  signOut,
+} from './account';
 import { profileStore } from './profile';
 
-describe('forgetSignInEmail', () => {
-  beforeEach(() => localStorage.clear());
+/** A customer's profile, to see that it is dropped. */
+const PROFILE = { id: 'a', displayName: 'Customer A', addresses: [], hasMoreAddresses: false };
 
+beforeEach(() => {
+  localStorage.clear();
+  for (const method of Object.values(accounts)) method.mockReset().mockResolvedValue({ kind: 'signedOut' });
+});
+
+describe('forgetSignInEmail', () => {
   it('removes the remembered email', () => {
     localStorage.setItem('rl.lastSignInEmail', 'ada@example.com');
     expect(lastSignInEmail()).toBe('ada@example.com');
@@ -24,12 +52,55 @@ describe('forgetSignInEmail', () => {
   });
 });
 
-describe('signOut', () => {
-  it("forgets the previous customer's profile so the next person never sees it", async () => {
-    signOutCustomer.mockResolvedValueOnce(undefined);
-    profileStore.set({ id: 'a', displayName: 'Customer A', addresses: [], hasMoreAddresses: false });
-    await signOut('gid://shopify/Cart/1');
+describe('initAccount', () => {
+  it('retries a refused setup, then draws each state: a customer only while signed in to the app', async () => {
+    const started = vi.fn();
+    onAccountsStarted(started);
+    accounts.startAccounts.mockResolvedValueOnce({ kind: 'unavailable' });
+    await expect(initAccount()).rejects.toThrow('could not be configured');
+    expect(accounts.stop).toHaveBeenCalled();
+    expect(started).not.toHaveBeenCalled();
+
+    await initAccount();
+    expect(started).toHaveBeenCalledTimes(1);
+    const render = accounts.startAccounts.mock.lastCall![0];
+    const session = { signedIn: true, customer: { id: 'a', email: 'ada@example.com' } };
+    render({ kind: 'signedIn', session, biometricSignInOn: true, biometry: 'Face ID' }, { customerChanged: false });
+    expect(customerSession.get()).toEqual(session);
+
+    profileStore.set(PROFILE);
+    render({ kind: 'biometricSignIn', biometry: 'Face ID' }, { customerChanged: true });
+    expect(customerSession.get()).toEqual({ signedIn: false });
+    expect(accountState.get().kind).toBe('biometricSignIn');
     expect(profileStore.get()).toBeUndefined();
+  });
+});
+
+describe('signing out', () => {
+  it.each([
+    ['signOut', signOut, accounts.signOut],
+    ['forgetThisDevice', forgetThisDevice, accounts.forgetThisDevice],
+  ])('%s passes the cart on and forgets the email and profile', async (_name, run, method) => {
+    localStorage.setItem('rl.lastSignInEmail', 'ada@example.com');
+    profileStore.set(PROFILE);
+    await run('gid://shopify/Cart/1');
+    expect(method).toHaveBeenCalledWith('gid://shopify/Cart/1');
+    expect(lastSignInEmail()).toBe('');
+    expect(profileStore.get()).toBeUndefined();
+  });
+});
+
+describe('signInWithBiometric', () => {
+  it('says nothing for a sign-in or a closed prompt, and why for the others', async () => {
+    for (const [result, title] of [
+      ['signedIn', undefined],
+      ['cancelled', undefined],
+      ['failed', "That didn't work"],
+      ['expired', 'Please sign in again'],
+    ]) {
+      accounts.signInWithBiometrics.mockResolvedValueOnce(result);
+      expect((await signInWithBiometric())?.title).toBe(title);
+    }
   });
 });
 

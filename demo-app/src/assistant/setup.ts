@@ -10,6 +10,7 @@ import { createAssistant, createSessionTokenSource } from 'capacitor-shopify-ass
 import type { Assistant, AssistantClientConfig, KeyValueStorage } from 'capacitor-shopify-assistant';
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
 
+import { accounts } from '../account/accounts';
 import { rememberAssistantCart, sharedPendingCheckout } from '../checkout/pendingReport';
 import {
   STOREFRONT_API_VERSION,
@@ -54,23 +55,45 @@ const storage: KeyValueStorage = {
 };
 
 /**
- * The checkout plugin as the assistant sees it. Two methods differ, so that the app and the assistant
+ * The checkout plugin as the assistant sees it. Two methods differ so that the app and the assistant
  * both hear about a lost order and each knows whose it is (checkout/pendingReport.ts): `present` first
  * records the cart as the assistant's, and `checkPendingCheckout` is shared with the app's own check.
- * The others are passed on, one by one because a Capacitor plugin object cannot be spread.
+ * The customer methods answer for the app's sign-in (account/accounts.ts), not only Shopify's session:
+ * signed out of the app means no session, no attach, and a `signedOut` event when it happens, so the
+ * assistant forgets a cart that carries the customer. The others are passed on, one by one because a
+ * Capacitor plugin object cannot be spread.
  */
 const plugin: AssistantClientConfig['plugin'] = {
   present: async (options) => {
     if (options.cartId) await rememberAssistantCart(options.cartId);
-    return ShopifyCheckoutKit.present(options);
+    // Through the package, so the sign-out after time away leaves an open checkout alone.
+    return accounts.present(options);
   },
   checkPendingCheckout: sharedPendingCheckout,
-  attachCustomerToCart: (options) => ShopifyCheckoutKit.attachCustomerToCart(options),
-  getCustomerSession: () => ShopifyCheckoutKit.getCustomerSession(),
+  // The customer counts only while signed in to the app: the plugin may keep their session behind a biometric.
+  attachCustomerToCart: async (options) => {
+    if (!accounts.isSignedIn()) throw Object.assign(new Error('Not signed in'), { code: 'NOT_SIGNED_IN' });
+    return ShopifyCheckoutKit.attachCustomerToCart(options);
+  },
+  getCustomerSession: async () =>
+    accounts.isSignedIn() ? ShopifyCheckoutKit.getCustomerSession() : { signedIn: false },
   configureStorefront: (options) => ShopifyCheckoutKit.configureStorefront(options),
   // The cast restores the overloads, which a forwarding function cannot express.
-  addListener: ((...args: Parameters<typeof ShopifyCheckoutKit.addListener>) =>
-    ShopifyCheckoutKit.addListener(...args)) as typeof ShopifyCheckoutKit.addListener,
+  addListener: (async (...args: Parameters<typeof ShopifyCheckoutKit.addListener>) => {
+    const handle = await ShopifyCheckoutKit.addListener(...args);
+    const [name, listener] = args as unknown as [string, (event: { signedIn: boolean; reason: string }) => void];
+    if (name !== 'customerSessionChange') return handle;
+    // A sign-out that keeps the Shopify session sends no plugin event, so say it here too.
+    const stop = accounts.onAccountChange((_state, change) => {
+      if (change.customerChanged) listener({ signedIn: false, reason: 'signedOut' });
+    });
+    return {
+      remove: async () => {
+        stop();
+        await handle.remove();
+      },
+    };
+  }) as typeof ShopifyCheckoutKit.addListener,
 };
 
 /** Everything the assistant needs from this build's `.env`, or `null` when a setting is missing. */

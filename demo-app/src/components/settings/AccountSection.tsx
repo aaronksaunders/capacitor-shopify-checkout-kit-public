@@ -1,15 +1,19 @@
 /**
- * The Settings screen's Account section: sign in (with an optional email hint) and sign out, and, once
- * signed in, the customer's profile card and a link to their orders.
+ * The Settings screen's Account section, one of three states (see account.ts): signed out, with "Sign in"
+ * (and an optional email hint); signed out of the app with biometric sign-in on, with the "Welcome back"
+ * buttons; signed in, with the customer's profile card, their orders, "Use Face ID to sign in" or
+ * "Turn off Face ID sign-in", and "Sign out".
  */
 import { IonButton, IonInput, IonItem, IonLabel, IonList, IonListHeader, useIonAlert } from '@ionic/react';
 import { useEffect, useState } from 'react';
 
-import { customerSession, lastSignInEmail, signIn, signOut } from '../../account/account';
+import { accountState, disableBiometric, enableBiometric, lastSignInEmail, signOut } from '../../account/account';
 import { addressLines, loadProfile, profileStore } from '../../account/profile';
 import { useAsync } from '../../lib/useAsync';
 import { useStore } from '../../lib/store';
 import { cart } from '../../services';
+import { BiometricChoices } from '../account/BiometricChoices';
+import { useSignInByEmail } from '../account/useSignInByEmail';
 
 /**
  * The signed-in customer's profile (`getCustomerProfile`): name, email, phone and default address.
@@ -41,14 +45,16 @@ function ProfileCard() {
 }
 
 /**
- * Sign in / sign out. Signing out also removes the customer from the current cart, so its checkout
- * stops showing their details. A failed sign-in shows an alert; closing the sign-in page shows nothing.
+ * Sign in / sign out. After a sign-out the current cart no longer carries the customer: the plugin
+ * removes them, or, with biometric sign-in on, the cart is replaced (checkout/accountCart.ts). A failed
+ * sign-in shows an alert; closing the sign-in page shows nothing.
  */
 export function AccountSection() {
-  const session = useStore(customerSession);
+  const state = useStore(accountState);
   const [busy, setBusy] = useState(false);
   const [showAlert] = useIonAlert();
   const [email, setEmail] = useState('');
+  const signInByEmail = useSignInByEmail();
   useEffect(() => setEmail(lastSignInEmail()), []);
 
   /** Runs `work` with the buttons disabled. */
@@ -60,24 +66,14 @@ export function AccountSection() {
       setBusy(false);
     }
   };
-  /**
-   * Signs in with the page inside the app (the plugin default), showing an alert when it fails (not
-   * when the page is closed). The browser-tab option is left out of the demo: handing over to the
-   * browser confused testers.
-   */
-  const signInInApp = run(async () => {
-    const error = await signIn('embedded', email);
-    if (error) await showAlert({ header: error.title, message: error.message, buttons: ['OK'] });
-  });
-
-  const customer = session?.customer;
+  const customer = state.kind === 'signedIn' ? state.session.customer : undefined;
   const name = [customer?.firstName, customer?.lastName].filter(Boolean).join(' ');
   return (
     <IonList inset>
       <IonListHeader>
         <IonLabel>Account</IonLabel>
       </IonListHeader>
-      {session?.signedIn ? (
+      {state.kind === 'signedIn' ? (
         <>
           <IonItem>
             <IonLabel className="ion-text-wrap">
@@ -93,6 +89,28 @@ export function AccountSection() {
           <IonItem button detail routerLink="/orders">
             <IonLabel>Your orders</IonLabel>
           </IonItem>
+          {state.biometry && !state.biometricSignInOn && (
+            <IonItem>
+              <IonButton
+                fill="clear"
+                disabled={busy}
+                onClick={run(async () => {
+                  if (!(await enableBiometric())) {
+                    await showAlert({ header: `${state.biometry} sign-in was not turned on`, buttons: ['OK'] });
+                  }
+                })}
+              >
+                Use {state.biometry} to sign in
+              </IonButton>
+            </IonItem>
+          )}
+          {state.biometricSignInOn && (
+            <IonItem>
+              <IonButton fill="clear" disabled={busy} onClick={run(disableBiometric)}>
+                Turn off {state.biometry ?? 'biometric'} sign-in
+              </IonButton>
+            </IonItem>
+          )}
           <IonItem>
             <IonButton
               fill="clear"
@@ -106,6 +124,16 @@ export function AccountSection() {
               Sign out
             </IonButton>
           </IonItem>
+        </>
+      ) : state.kind === 'biometricSignIn' ? (
+        <>
+          <IonItem lines="none">
+            <IonLabel className="ion-text-wrap">
+              Welcome back
+              <p>You are signed out.</p>
+            </IonLabel>
+          </IonItem>
+          <BiometricChoices biometry={state.biometry} />
         </>
       ) : (
         <>
@@ -125,7 +153,12 @@ export function AccountSection() {
             />
           </IonItem>
           <IonItem>
-            <IonButton fill="clear" disabled={busy || !session} onClick={signInInApp} aria-label="Sign in">
+            <IonButton
+              fill="clear"
+              disabled={busy || state.kind === 'unavailable'}
+              onClick={run(() => signInByEmail(email))}
+              aria-label="Sign in"
+            >
               Sign in
             </IonButton>
           </IonItem>

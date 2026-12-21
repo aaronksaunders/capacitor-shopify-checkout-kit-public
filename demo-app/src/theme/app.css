@@ -582,3 +582,51 @@
   width: auto;
   border-radius: var(--rl-radius);
 }
+
+/* The "Welcome back" sheet and its buttons (components/account/). */
+.rl-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  min-height: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  /* The app does not load Ionic's padding.css, so `ion-padding` would do nothing here. */
+  padding: 0 var(--rl-space-4);
+  text-align: center;
+}
+
+.rl-welcome .rl-brand-mark {
+  justify-content: center;
+  font-size: 22px;
+}
+
+.rl-welcome h1 {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: var(--rl-space-6) 0 var(--rl-space-2);
+}
+
+.rl-welcome p {
+  color: var(--rl-text-muted);
+  margin: 0 0 var(--rl-space-6);
+}
+
+.rl-welcome-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rl-space-2);
+}
+
+.rl-welcome-actions ion-button {
+  --border-radius: 14px;
+  min-height: 52px;
+  margin: 0;
+  font-weight: 700;
+}
+
+ion-list .rl-welcome-actions {
+  padding: var(--rl-space-3) var(--rl-space-4) var(--rl-space-4);
+}

@@ -12,7 +12,7 @@ struct CustomerAccountConfig: Equatable {
     let shopId: String
     /// Customer Account API client ID (Public (mobile app) client).
     let clientId: String
-    /// `*.myshopify.com` domain for Storefront API calls.
+    /// `<store>.myshopify.com` domain for Storefront API calls, lower-cased (see `StoreDomain`).
     let storeDomain: String
     /// Public Storefront API token.
     let storefrontAccessToken: String
@@ -30,7 +30,8 @@ struct CustomerAccountConfig: Equatable {
     var storageKey: String { "\(shopId):\(clientId)" }
 
     /// Reads the JavaScript options. Fails `INVALID_OPTIONS` when a required value is missing, the shop ID is
-    /// not all digits, or the store domain contains a scheme or path.
+    /// not all digits, the store domain is not a `<store>.myshopify.com` host (see `StoreDomain`), or `apiVersion`
+    /// is malformed (see `ApiVersion`).
     static func parse(_ options: [String: Any]) -> Result<CustomerAccountConfig, CustomerAuth.Failure> {
         func text(_ key: String) -> String? {
             guard let value = (options[key] as? String)?.trimmingCharacters(in: .whitespaces), !value.isEmpty else {
@@ -40,17 +41,19 @@ struct CustomerAccountConfig: Equatable {
         }
         guard let shopId = text("shopId"), shopId.allSatisfy(\.isASCII), shopId.allSatisfy(\.isNumber),
               let clientId = text("clientId"),
-              let storeDomain = text("storeDomain"), !storeDomain.contains("/"), !storeDomain.contains(":"),
+              let storeDomain = StoreDomain.normalize(options["storeDomain"] as? String),
               let storefrontAccessToken = text("storefrontAccessToken") else {
             return .failure(CustomerAuth.Failure(
                 code: "INVALID_OPTIONS",
-                message: "shopId (digits), clientId, storeDomain (host only) and storefrontAccessToken are required."))
+                message: "shopId (digits), clientId, storeDomain (<store>.myshopify.com) and "
+                    + "storefrontAccessToken are required."))
         }
-        return .success(CustomerAccountConfig(
-            shopId: shopId, clientId: clientId, storeDomain: storeDomain,
-            storefrontAccessToken: storefrontAccessToken,
-            apiVersion: text("apiVersion") ?? defaultAPIVersion,
-            scopes: text("scopes") ?? defaultScopes))
+        return ApiVersion.parse(options["apiVersion"] as? String).map { apiVersion in
+            CustomerAccountConfig(
+                shopId: shopId, clientId: clientId, storeDomain: storeDomain,
+                storefrontAccessToken: storefrontAccessToken, apiVersion: apiVersion,
+                scopes: text("scopes") ?? defaultScopes)
+        }
     }
 }
 
@@ -66,6 +69,9 @@ struct StoredCustomerSession: Codable, Equatable {
     var expiresAt: Date
     /// The customer read at sign-in.
     var customer: StoredCustomer
+    /// Store domain the session was signed in under; `CustomerAccount` uses it only with that domain. Nil only in
+    /// a session stored by a build older than 0.3.0, which `CustomerAccount` binds to its domain when it loads it.
+    var storeDomain: String?
 }
 
 /// The customer fields kept with the session. Contract: `Customer` in `src/definitions.ts`.

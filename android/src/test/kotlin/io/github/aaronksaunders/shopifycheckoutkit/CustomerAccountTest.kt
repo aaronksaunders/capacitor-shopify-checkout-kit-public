@@ -232,10 +232,64 @@ class CustomerAuthTest {
     }
 
     @Test
+    fun storeDomainMustBeAMyshopifyDomain() {
+        val good = mapOf("shopId" to "123", "clientId" to "c", "storefrontAccessToken" to "t")
+        fun parse(domain: String) = CustomerAccountConfig.parse { (good + ("storeDomain" to domain))[it] }
+        assertEquals("my-shop1.myshopify.com", parse(" My-Shop1.MyShopify.COM\n").storeDomain)
+        for (bad in BAD_STORE_DOMAINS) {
+            try {
+                parse(bad)
+                fail("accepted $bad")
+            } catch (failure: CustomerAuth.Failure) {
+                assertEquals(bad, "INVALID_OPTIONS", failure.code)
+                assertTrue(failure.message.orEmpty(), failure.message.orEmpty().contains("<store>.myshopify.com"))
+            }
+        }
+    }
+
+    @Test
+    fun parseRejectsABadApiVersion() {
+        val good = mapOf("shopId" to "123", "clientId" to "c", "storeDomain" to "s.myshopify.com", "storefrontAccessToken" to "t")
+        val parsers = listOf<Pair<String, (String) -> String>>(
+            "customer" to { v -> CustomerAccountConfig.parse { (good + ("apiVersion" to v))[it] }.apiVersion },
+            "storefront" to { v -> StorefrontConfig.parse { (good + ("apiVersion" to v))[it] }.apiVersion },
+        )
+        for ((name, parse) in parsers) {
+            assertEquals(name, "unstable", parse(" unstable\n"))
+            assertEquals(name, "2026-07", parse("2026-07"))
+            assertEquals(name, CustomerAccountConfig.DEFAULT_API_VERSION, parse("  "))
+            for (bad in BAD_API_VERSIONS) {
+                try {
+                    parse(bad)
+                    fail("$name accepted $bad")
+                } catch (failure: CustomerAuth.Failure) {
+                    assertEquals(bad, "INVALID_OPTIONS", failure.code)
+                    assertEquals("apiVersion must be YYYY-MM or unstable.", failure.message)
+                }
+            }
+        }
+    }
+
+    @Test
     fun formBodyEscapesPlusAndEquals() {
         assertEquals("a=1%202&b=x%2By%3Dz", CustomerAccount.formBody(mapOf("b" to "x+y=z", "a" to "1 2")))
     }
 }
+
+/** API versions neither configuration may accept: they are part of request URLs. Mirrors the web and iOS lists. */
+private val BAD_API_VERSIONS = listOf(
+    "2026-1", "26-10", "2026-00", "2026-13", "latest", "Unstable", "2026-10/../x", "2026-10?a", "2026 10",
+    "\u0662\u0660\u0662\u0666-10",
+)
+
+/** Domains neither configuration may accept: the access tokens would be sent to them. Mirrors the web and iOS lists. */
+internal val BAD_STORE_DOMAINS = listOf(
+    "shop.example.com", "example.com", "myshopify.com", ".myshopify.com", "-shop.myshopify.com", "a.b.myshopify.com",
+    "shop.myshopify.com.evil.com", "evilmyshopify.com", "shop.myshopify.co", "user@shop.myshopify.com",
+    "shop.myshopify.com:443", "shop.myshopify.com/x", "shop.myshopify.com.", "shop.myshopify.com?x",
+    "shop.myshopify.com#x", "shop_1.myshopify.com", "sh\u00f6p.myshopify.com", "shop.myshopify.com\nevil.com",
+    "{your-store}.myshopify.com",
+)
 
 /** The session: sign-in completion, storage, refresh, expiry, cart attach and sign-out. */
 class CustomerAccountTest {
@@ -600,6 +654,15 @@ class CustomerAccountTest {
     }
 
     @Test
+    fun aMalformedPercentEscapeInTheCallbackFailsSignInInsteadOfCrashing() {
+        for (bad in listOf("code=%zz&state=s1", "code=abc&state=%", "code=abc&state=s1&x=%2", "%g1=a&state=s1")) {
+            val failure = failureOf { CustomerAuth.code("shop.123.app://callback?$bad", "s1") }
+            assertEquals(bad, "SIGN_IN_FAILED", failure?.code)
+            assertEquals(bad, "callback URL was malformed", failure?.message)
+        }
+    }
+
+    @Test
     fun signOutDeletesTheSessionBeforeAnyRequestIsSent() {
         val account = signedIn()
         val seenAtRequest = mutableListOf<Pair<String, Boolean>>()
@@ -624,7 +687,8 @@ class CustomerAccountTest {
         // Sign-out, expiry and a new sign-in on the old account must leave the shared store alone.
         http.replies += "/oauth/token" to json(401, JSONObject())
         clock += 7_200_000
-        assertEquals("SESSION_EXPIRED", codeOf { account.validAccessToken() })
+        assertEquals("NOT_SIGNED_IN", codeOf { account.validAccessToken() })
+        assertTrue("a retired account sends nothing for a token", http.sent.isEmpty())
         assertEquals(0, expiredCount)
         assertEquals(saved, store.items)
         assertEquals("NOT_SIGNED_IN", codeOf { account.completeSignIn("code", "verifier") })
@@ -633,16 +697,76 @@ class CustomerAccountTest {
     }
 
     @Test
-    fun aRetiredAccountsRefreshCannotWriteTheSessionBackAfterTheReplacementSignedOut() {
-        val old = signedIn()
-        val replacement = account()
-        old.retire()
-        assertTrue(replacement.signOut(null))
-        assertTrue(store.items.isEmpty())
+    fun aRetiredAccountRefusesItsTokenEvenWhileItIsStillFresh() {
+        val account = signedIn()
+        account.retire()
+        assertEquals("NOT_SIGNED_IN", codeOf { account.validAccessToken() })
+        assertEquals("NOT_SIGNED_IN", codeOf { account.validAccessToken(forceRefresh = true) })
+        assertTrue(http.sent.isEmpty())
+    }
+
+    @Test
+    fun anAccountRetiredDuringARefreshNeitherReturnsTheTokenNorWritesTheSessionBack() {
+        // A successful refresh and a refused one both end NOT_SIGNED_IN once the account was retired, as on iOS.
+        for (reply in listOf(tokenReply("a2", refresh = "r2", id = null), json(401, JSONObject()))) {
+            val old = signedIn()
+            val replacement = account()
+            http.dynamic = { url ->
+                if (!url.contains("/oauth/token")) null else {
+                    old.retire()
+                    // The replacement signs out while the old account's refresh is in flight.
+                    replacement.signOut(null)
+                    reply
+                }
+            }
+            assertEquals("NOT_SIGNED_IN", codeOf { old.validAccessToken(forceRefresh = true) })
+            assertTrue("the retired account must not have saved a session", store.items.isEmpty())
+            assertEquals(0, expiredCount)
+            http.dynamic = { null }
+            http.sent.clear()
+        }
+    }
+
+    @Test
+    fun signInRecordsTheStoreDomainAndARefreshKeepsIt() {
+        val account = signedIn()
+        assertEquals("shop.myshopify.com", JSONObject(store.items.getValue("123:client")).getString("storeDomain"))
         http.replies += "/oauth/token" to tokenReply("a2", refresh = "r2", id = null)
-        clock += 7_200_000
-        old.validAccessToken(forceRefresh = true)
-        assertTrue("the retired account must not have saved a session", store.items.isEmpty())
+        account.validAccessToken(forceRefresh = true)
+        assertEquals("shop.myshopify.com", JSONObject(store.items.getValue("123:client")).getString("storeDomain"))
+    }
+
+    @Test
+    fun aSessionIsNotUsedWithAnotherStoreDomainButIsKept() {
+        signedIn()
+        val saved = store.items.toMap()
+        val other = CustomerAccount(config.copy(storeDomain = "other.myshopify.com"), store, http, { clock })
+        assertFalse(other.sessionPayload().getBoolean("signedIn"))
+        assertNull(other.signedInCustomerId)
+        assertEquals("NOT_SIGNED_IN", codeOf { other.validAccessToken(forceRefresh = true) })
+        assertTrue(http.sent.isEmpty())
+        assertEquals("the right settings still find it", saved, store.items)
+        assertTrue(account().sessionPayload().getBoolean("signedIn"))
+    }
+
+    @Test
+    fun aSessionStoredBeforeDomainsWereRecordedStaysSignedInAndIsBound() {
+        signedIn()
+        val legacy = JSONObject(store.items.getValue("123:client")).apply { remove("storeDomain") }
+        store.items["123:client"] = legacy.toString()
+        assertEquals("a1", account().validAccessToken())
+        assertEquals("shop.myshopify.com", JSONObject(store.items.getValue("123:client")).getString("storeDomain"))
+    }
+
+    @Test
+    fun aLegacySessionSurvivesAStoreThatCannotRecordTheDomain() {
+        val throwing = ThrowingStore()
+        signIn(account(throwing))
+        val legacy = JSONObject(throwing.items.getValue("123:client")).apply { remove("storeDomain") }.toString()
+        throwing.items["123:client"] = legacy
+        throwing.failSave = true
+        assertEquals("a1", account(throwing).validAccessToken())
+        assertEquals("the old blob is not deleted", legacy, throwing.items["123:client"])
     }
 
     @Test

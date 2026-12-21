@@ -17,15 +17,19 @@
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.0.0",
     "@capacitor/ios": "^9.0.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capgo/capacitor-native-biometric": "^9.0.1",
+    "capacitor-shopify-biometric-sign-in": "file:vendor/capacitor-shopify-biometric-sign-in-0.1.0.tgz",
     "capacitor-shopify-checkout-kit": "file:.."
   },
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "typescript": "~5.9.3",
     "vite": "^7.3.1",
-    "@vitest/coverage-v8": "^5.1.2",
     "vitest": "^5.1.2"
   },
   "license": "MIT"

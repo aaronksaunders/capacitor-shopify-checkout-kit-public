@@ -2,6 +2,8 @@
  * Order history for the signed-in customer, using the plugin's order methods (docs/GUIDE.md, "Order
  * history"). The pages call these helpers; they hold the wording, the page-merging and the error
  * messages, so they can be unit tested without React or a device (orders.test.ts).
+ * Every read goes through `accounts.customerRead`, which rejects `NOT_SIGNED_IN` when nobody is signed
+ * in to the app, or when the customer changed while it ran.
  *
  * - `loadOrders` reads one page and `appendPage` merges the next one into the list on screen.
  * - `trackOrder` is the one-call "where is my order" lookup behind the search box on the Orders screen.
@@ -25,6 +27,7 @@ import type {
 } from 'capacitor-shopify-checkout-kit';
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
 
+import { accounts } from './accounts';
 import type { FriendlyError } from '../lib/errors';
 
 /** Orders per page on the Orders screen. */
@@ -79,13 +82,15 @@ export interface OrdersList {
 
 /** Reads one page: the first one without `after`, the next one with the list's `endCursor`. */
 export function loadOrders(query: OrdersQuery, after?: string): Promise<CustomerOrderPage> {
-  return ShopifyCheckoutKit.getCustomerOrders({
-    first: ORDERS_PAGE_SIZE,
-    after,
-    sortBy: query.sortBy,
-    reverse: query.reverse,
-    search: query.search.trim() || undefined,
-  });
+  return accounts.customerRead(() =>
+    ShopifyCheckoutKit.getCustomerOrders({
+      first: ORDERS_PAGE_SIZE,
+      after,
+      sortBy: query.sortBy,
+      reverse: query.reverse,
+      search: query.search.trim() || undefined,
+    }),
+  );
 }
 
 /**
@@ -100,7 +105,7 @@ export function appendPage(list: OrdersList | undefined, page: CustomerOrderPage
 
 /** Reads one order in full. */
 export function loadOrder(orderId: string): Promise<CustomerOrderDetail> {
-  return ShopifyCheckoutKit.getCustomerOrder({ orderId });
+  return accounts.customerRead(() => ShopifyCheckoutKit.getCustomerOrder({ orderId }));
 }
 
 /**
@@ -109,7 +114,7 @@ export function loadOrder(orderId: string): Promise<CustomerOrderDetail> {
  */
 export async function trackOrder(orderNumber: string): Promise<OrderTracking | null> {
   try {
-    return await ShopifyCheckoutKit.getOrderTracking({ orderNumber });
+    return await accounts.customerRead(() => ShopifyCheckoutKit.getOrderTracking({ orderNumber }));
   } catch (error) {
     if ((error as { code?: string }).code === 'ORDER_NOT_FOUND') return null;
     throw error;

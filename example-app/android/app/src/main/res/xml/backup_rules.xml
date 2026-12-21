@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keeps the signed-in customer out of Auto Backup (Android 11 and older).
+     See packages/biometric-sign-in/README.md, "Android Auto Backup". -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="CapacitorStorage.xml" />
+    <exclude domain="sharedpref" path="io.github.aaronksaunders.shopifycheckoutkit.customer-session.xml" />
+</full-backup-content>

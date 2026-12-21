@@ -97,9 +97,16 @@ export function isDeadCart(code: CheckoutErrorCode): boolean {
   return code === 'cart_completed' || code === 'cart_expired' || code === 'invalid_cart';
 }
 
-/** Describes a rejected `present` call by its `CheckoutRejectCode`. */
+/**
+ * Describes a rejected checkout start: a `CheckoutRejectCode` of `present`, or `NOT_SIGNED_IN` and
+ * `SESSION_EXPIRED` from attaching the customer.
+ */
 export function describeRejection(code: CheckoutRejectCode | undefined): FriendlyError {
-  switch (code) {
+  switch (code as string | undefined) {
+    case 'NOT_SIGNED_IN':
+    case 'SESSION_EXPIRED':
+      // Checkout for the signed-in customer (accountCart.ts): the sign-in ended on the way.
+      return { title: 'Your sign-in changed', message: 'Check your cart and tap Check out again.' };
     case 'INVALID_URL':
       return {
         title: "Checkout couldn't open",

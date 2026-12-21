@@ -27,4 +27,4 @@ export async function checkout(checkoutUrl: string): Promise<void> {
 }
 ```
 
-What was tested on the web: URL validation, configuration and navigation are covered by unit tests. Completing a checkout in a browser is not tested, because it is not supported.
+What was tested on the web: URL validation, configuration and navigation are covered by unit tests, and `npm run smoke:fresh-app` checks them in a real browser (Chrome, headless). Completing a checkout in a browser is not tested, because it is not supported.

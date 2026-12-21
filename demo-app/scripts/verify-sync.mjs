@@ -22,6 +22,12 @@ if (read('Package.swift') !== manifest) throw new Error('cap sync changed the ro
 if (lstatSync(root + copy).isSymbolicLink()) throw new Error(`${copy} is a symlink; is .npmrc missing?`);
 if (read(`${copy}/dist/esm/web.js`) !== read('dist/esm/web.js')) throw new Error('the plugin copy is stale');
 
+/** The biometric plugin the sign-in package needs, which `cap sync` must wire in too. */
+const BIOMETRIC = 'capgo-capacitor-native-biometric';
+if (!read('demo-app/android/app/capacitor.build.gradle').includes(BIOMETRIC)) {
+  throw new Error(`demo-app/android/app/capacitor.build.gradle lacks ${BIOMETRIC}`);
+}
+
 const checks = {
   'demo-app/ios/App/CapApp-SPM/Package.swift': 'path: "../../../node_modules/capacitor-shopify-checkout-kit"',
   'demo-app/android/capacitor.settings.gradle': 'node_modules/capacitor-shopify-checkout-kit/android',

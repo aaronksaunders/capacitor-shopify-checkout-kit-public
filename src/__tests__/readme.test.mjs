@@ -5,6 +5,11 @@
 // React, Vue and Angular are stubbed, so this checks the samples' use of the plugin and of
 // `capacitor-shopify-checkout-kit/events`, not their use of the framework. Unused declarations are
 // errors, as in a new Vite app, except in `vue` blocks, whose templates use them.
+//
+//
+// The README of packages/biometric-sign-in has its links checked here, including the GitHub links to
+// files of this repository. Its code is compiled by that package's own tests, which have its
+// dependencies.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import ts from 'typescript';
@@ -17,8 +22,12 @@ const guidePath = resolve(root, 'docs/GUIDE.md');
 const readme = readFileSync(readmePath, 'utf8').split('<docgen-index>')[0];
 const guide = readFileSync(guidePath, 'utf8');
 const docs = `${readme}\n${guide}`;
+const biometricPath = resolve(root, 'packages/biometric-sign-in/README.md');
+const biometric = readFileSync(biometricPath, 'utf8');
+/** How a document that ships in a package links to a file of this repository. */
+const publicFile = 'https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/';
 
-// The snippets define their own values; only the optional companion plugin and the UI frameworks,
+// The snippets define their own values; only the optional geolocation plugin and the UI frameworks,
 // none of which is installed, are stubbed, with the part of their API that the guide uses.
 const APP_CODE = `
 declare module '@capacitor/geolocation' {
@@ -50,16 +59,17 @@ declare namespace JSX {
 /**
  * Type errors from compiling each snippet as its own module against `src/`, with the package and its
  * `/events` subpath mapped to their sources. A snippet is a string of TypeScript, or
- * `{ code, extension }` for TSX. `allowUnused` turns off the unused local and parameter errors.
+ * `{ code, extension }` for TSX, or `{ code, name }` for a file other snippets import.
+ * `allowUnused` turns off the unused local and parameter errors.
  */
 function typeErrors(snippets, { allowUnused = false } = {}) {
   const files = new Map([[resolve(root, 'readme-app-code.d.ts'), APP_CODE]]);
   snippets.forEach((snippet, i) => {
-    const { code, extension } = typeof snippet === 'string' ? { code: snippet, extension: 'ts' } : snippet;
+    const { code, extension = 'ts', name } = typeof snippet === 'string' ? { code: snippet } : snippet;
     // Fragments that use the plugin without importing it get the import.
     const imported = code.includes("from 'capacitor-shopify-checkout-kit'") || !code.includes('ShopifyCheckoutKit.');
     const header = imported ? '' : "import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';\n";
-    files.set(resolve(root, `readme-snippet-${i}.${extension}`), `${header}${code}\nexport {};\n`);
+    files.set(resolve(root, name ?? `readme-snippet-${i}.${extension}`), `${header}${code}\nexport {};\n`);
   });
 
   const options = {
@@ -167,8 +177,13 @@ describe('README and user guide', () => {
   it.each([
     ['README.md', readmePath, readme],
     ['docs/GUIDE.md', guidePath, guide],
+    ['packages/biometric-sign-in/README.md', biometricPath, biometric],
   ])('%s only links to files that exist', (_name, path, text) => {
-    const links = [...text.matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)/g)].map((match) => match[1]);
+    const relative = [...text.matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)/g)].map((match) => match[1]);
+    const absolute = [...text.matchAll(/\]\(([^)#\s]+)/g)]
+      .filter((match) => match[1].startsWith(publicFile))
+      .map((match) => resolve(root, match[1].slice(publicFile.length)));
+    const links = [...relative, ...absolute];
     const missing = links.filter((link) => {
       const target = resolve(dirname(path), link);
       return !ts.sys.fileExists(target) && !ts.sys.directoryExists(target);

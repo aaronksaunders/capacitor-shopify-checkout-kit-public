@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     environment: 'node',
+    // Run the package's installed copy through Vite too, so `vi.mock` reaches the native plugins it imports.
+    server: { deps: { inline: ['capacitor-shopify-biometric-sign-in'] } },
     coverage: {
       provider: 'v8',
       // The non-UI logic. main.ts mostly wires the DOM to the plugin: main.test.ts checks the

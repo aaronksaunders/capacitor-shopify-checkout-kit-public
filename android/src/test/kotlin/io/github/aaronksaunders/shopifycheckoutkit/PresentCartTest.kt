@@ -466,7 +466,7 @@ class PresentCartTest {
         val data = JSObject.fromJSONObject(options(line()))
         val call = PluginCall(null, "ShopifyCheckoutKit", "1", "presentCart", data)
 
-        CustomerPluginCalls(executor).prepareCart(call, checkout, config) {
+        CustomerPluginCalls(executor, executor).prepareCart(call, checkout, config) {
             order += "present"
             done.countDown()
         }

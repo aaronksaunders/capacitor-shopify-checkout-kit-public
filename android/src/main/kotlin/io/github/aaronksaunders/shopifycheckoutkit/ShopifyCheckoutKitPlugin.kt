@@ -259,11 +259,14 @@ class ShopifyCheckoutKitPlugin : Plugin() {
     /** The executor itself; created on first use and shut down in [handleOnDestroy]. */
     private val customerExecutor: ExecutorService get() = customerExecutorLazy.value
 
+    /** Executor of `registerDevice` alone (see [CustomerPluginCalls]); created on first use, shut down in [handleOnDestroy]. */
+    private val deviceExecutorLazy = lazy { Executors.newSingleThreadExecutor() }
+
     /** Guards `customerAccount` against two `configureCustomerAccounts` calls running at once. */
     private val accountLock = Any()
 
     /** The Customer Account API calls that run on [customerExecutor] (see [CustomerPluginCalls]). */
-    private val customerCalls by lazy { CustomerPluginCalls(customerExecutor) }
+    private val customerCalls by lazy { CustomerPluginCalls(customerExecutor, deviceExecutorLazy.value) }
 
     /** Auth Tab result launcher; registered in [load] because launchers must exist before the activity starts. */
     private var authTabLauncher: ActivityResultLauncher<Intent>? = null
@@ -407,6 +410,20 @@ class ShopifyCheckoutKitPlugin : Plugin() {
     @PluginMethod
     fun setDefaultCustomerAddress(call: PluginCall) = addressCall(call) { writer, id -> writer.setDefault(id) }
 
+    /**
+     * Registers this device and its push tokens with the app's server, authenticated with the signed-in customer's
+     * access token, read natively (see [DeviceRegistrar]). Resolves `{ok: true}` on HTTP 200. Rejects
+     * `NOT_CONFIGURED` (also when `plugins.ShopifyCheckoutKit.deviceServerOrigins` in `capacitor.config` lists no usable
+     * origin), `INVALID_ARGUMENT`, `FORBIDDEN_SERVER` (`serverUrl` is not one of those origins), `NOT_SIGNED_IN`,
+     * `SESSION_EXPIRED`, `UNAUTHORIZED`, `SERVER_ERROR`, `NETWORK_ERROR` or `REQUEST_FAILED` (the token refresh failed
+     * or an unexpected native error). The request runs on its own executor, so a slow server of the app does not delay `signOutCustomer`.
+     */
+    @PluginMethod
+    fun registerDevice(call: PluginCall) {
+        val account = configuredAccount(call) ?: return
+        customerCalls.registerDevice(call, account::validAccessToken, configuredOrigins { config.getArray("deviceServerOrigins") })
+    }
+
     /** Runs [write] for the `addressId` of [call] (see [CustomerPluginCalls.address]); `NOT_CONFIGURED` first. */
     private fun addressCall(call: PluginCall, write: (CustomerAddressWriter, String) -> JSONObject) {
         val account = configuredAccount(call) ?: return
@@ -462,6 +479,7 @@ class ShopifyCheckoutKitPlugin : Plugin() {
         // Capacitor builds a new plugin (and so a new executor) when the activity is recreated; without this the
         // old single thread, which is not a daemon, would stay alive for the life of the process.
         if (customerExecutorLazy.isInitialized()) customerExecutor.shutdown()
+        if (deviceExecutorLazy.isInitialized()) deviceExecutorLazy.value.shutdown()
         super.handleOnDestroy()
     }
 

@@ -36,7 +36,8 @@ public class ShopifyCheckoutKitPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setDefaultCustomerAddress", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getCustomerOrders", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getCustomerOrder", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "getOrderTracking", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "getOrderTracking", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "registerDevice", returnType: CAPPluginReturnPromise)
     ]
 
     /// Created on first use, on the main actor.

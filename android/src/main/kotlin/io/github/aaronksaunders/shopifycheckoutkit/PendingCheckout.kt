@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /** Storefront API settings used to create (`presentCart`) and look up carts. Contract: `StorefrontOptions` in `src/definitions.ts`. */
 internal data class StorefrontConfig(
-    /** `*.myshopify.com` domain, host only. */
+    /** `<store>.myshopify.com` domain, host only, lower-cased (see [StoreDomain]). */
     val storeDomain: String,
     /** Public Storefront API token. */
     val storefrontAccessToken: String,
@@ -16,16 +16,17 @@ internal data class StorefrontConfig(
     companion object {
         /**
          * Reads the JavaScript options (`null` for absent keys). Throws `INVALID_OPTIONS` when the domain or
-         * token is missing, or the domain has a scheme, path or port.
+         * token is missing, the domain is not a `<store>.myshopify.com` host (see [StoreDomain]), or `apiVersion`
+         * is malformed (see [ApiVersion]).
          */
         fun parse(option: (String) -> String?): StorefrontConfig {
             fun text(key: String) = option(key)?.trim()?.takeIf { it.isNotEmpty() }
-            val storeDomain = text("storeDomain")?.takeIf { !it.contains('/') && !it.contains(':') }
+            val storeDomain = StoreDomain.normalize(option("storeDomain"))
             val token = text("storefrontAccessToken")
             if (storeDomain == null || token == null) {
-                throw CustomerAuth.Failure("INVALID_OPTIONS", "storeDomain (host only) and storefrontAccessToken are required.")
+                throw CustomerAuth.Failure("INVALID_OPTIONS", "storeDomain (<store>.myshopify.com) and storefrontAccessToken are required.")
             }
-            return StorefrontConfig(storeDomain, token, text("apiVersion") ?: CustomerAccountConfig.DEFAULT_API_VERSION)
+            return StorefrontConfig(storeDomain, token, ApiVersion.parse(option("apiVersion")))
         }
 
         /** The Storefront settings carried by a customer account configuration. */

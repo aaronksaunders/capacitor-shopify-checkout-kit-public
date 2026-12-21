@@ -17,14 +17,18 @@ import java.util.concurrent.ExecutorService
  * Every task runs on [executor], one at a time, inside [runCustomerCall]: an unexpected exception rejects
  * `REQUEST_FAILED` instead of reaching the thread's uncaught-exception handler, which on Android kills the app.
  */
-internal class CustomerPluginCalls(private val executor: ExecutorService) {
+internal class CustomerPluginCalls(
+    private val executor: ExecutorService,
+    /** Runs `registerDevice` only: it waits on the app's own server (up to about 60 s), so it must not delay a sign-out queued on [executor]. */
+    private val deviceExecutor: ExecutorService,
+) {
 
     /**
-     * Runs [work] on the executor and resolves [call] with its JSON; every failure becomes a rejection through
+     * Runs [work] on [on] (the customer executor by default) and resolves [call] with its JSON; every failure becomes a rejection through
      * [runCustomerCall].
      */
-    fun resolveJson(call: PluginCall, work: () -> JSONObject) {
-        executor.execute {
+    fun resolveJson(call: PluginCall, on: ExecutorService = executor, work: () -> JSONObject) {
+        on.execute {
             runCustomerCall(call::reject) {
                 call.resolve(JSObject.fromJSONObject(work()))
             }
@@ -68,6 +72,15 @@ internal class CustomerPluginCalls(private val executor: ExecutorService) {
     /** Reads the profile (see [CustomerProfileReader.read]) and resolves with its JSON. */
     fun profile(call: PluginCall, account: CustomerAccount) =
         resolveJson(call) { CustomerProfileReader(account::customerApi).read() }
+
+    /**
+     * Registers the device with the app's server (see [DeviceRegistrar.register]) and resolves `{ok: true}`. The
+     * customer's access token is read here, natively, through [CustomerAccount.validAccessToken]; it never reaches
+     * JavaScript. [origins] are the servers it may send to (see [DeviceRegistrar]). Runs on [deviceExecutor];
+     * [token] is [CustomerAccount.validAccessToken], which is synchronized, so it is safe off the customer executor.
+     */
+    fun registerDevice(call: PluginCall, token: (Boolean) -> String, origins: List<String>) =
+        resolveJson(call, deviceExecutor) { DeviceRegistrar(token, origins).register(call.data) }
 
     /**
      * Reads `addressId` (a missing one rejects `INVALID_OPTIONS`) and runs [write] with it, resolving with the

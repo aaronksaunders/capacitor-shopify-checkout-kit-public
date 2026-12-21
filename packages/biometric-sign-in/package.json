@@ -1,0 +1,63 @@
+{
+  "name": "capacitor-shopify-biometric-sign-in",
+  "version": "0.1.0",
+  "description": "Face ID, Touch ID and fingerprint sign-in for returning Shopify customers in Capacitor apps",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist/"
+  ],
+  "author": "Aaron Saunders",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public.git",
+    "directory": "packages/biometric-sign-in"
+  },
+  "bugs": {
+    "url": "https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/issues"
+  },
+  "homepage": "https://github.com/aaronksaunders/capacitor-shopify-checkout-kit-public/blob/main/packages/biometric-sign-in/README.md",
+  "publishConfig": {
+    "access": "public",
+    "tag": "latest"
+  },
+  "scripts": {
+    "types:plugin": "tsc -p ../../tsconfig.json --emitDeclarationOnly",
+    "pretypecheck": "npm run types:plugin",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run typecheck && vitest run --coverage",
+    "prebuild": "npm run types:plugin",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "check:esm": "node scripts/check-esm.mjs",
+    "check:capacitor8": "node scripts/check-capacitor8.mjs",
+    "lint": "cd ../.. && node scripts/check-docs.mjs && npx --no-install prettier --check \"packages/biometric-sign-in/**/*.{ts,js,mjs}\"",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/preferences": "^9.0.0",
+    "@capgo/capacitor-native-biometric": "^9.0.1",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "capacitor-shopify-checkout-kit": "^0.3.0-beta.0",
+    "jsdom": "^31.0.1",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@capacitor/app": "^8.0.0 || ^9.0.0",
+    "@capacitor/preferences": "^8.0.0 || ^9.0.0",
+    "@capgo/capacitor-native-biometric": "^8.3.6 || ^9.0.0",
+    "capacitor-shopify-checkout-kit": ">=0.3.0"
+  },
+  "sideEffects": false
+}

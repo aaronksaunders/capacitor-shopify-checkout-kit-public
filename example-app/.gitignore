@@ -13,3 +13,7 @@ dist/
 
 # The linked plugin changes often during development
 package-lock.json
+# The biometric sign-in package's tarball, rebuilt by scripts/refresh-plugin.mjs.
+vendor/
+# Links `cap sync` (Capacitor CLI 9.1.1 and later) recreates for the iOS Swift package.
+ios/App/CapApp-SPM/symlinks/

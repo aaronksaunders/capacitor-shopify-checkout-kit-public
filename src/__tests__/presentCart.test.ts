@@ -60,6 +60,26 @@ beforeEach(() => {
 });
 
 describe('configureStorefront on the web', () => {
+  it.each([
+    'shop.example.com',
+    'myshopify.com',
+    '-shop.myshopify.com',
+    'a.b.myshopify.com',
+    'shop.myshopify.com.evil.com',
+    'evilmyshopify.com',
+    'user@shop.myshopify.com',
+    'shop.myshopify.com.',
+    'shop.myshopify.com?x',
+    'shop_1.myshopify.com',
+    'shöp.myshopify.com',
+    'shop.myshopify.com\nevil.com',
+    '{your-store}.myshopify.com',
+  ])('rejects the store domain %j, which is not a myshopify.com domain', async (storeDomain) => {
+    await expect(
+      new ShopifyCheckoutKitWeb().configureStorefront({ storeDomain, storefrontAccessToken: 't' }),
+    ).rejects.toMatchObject({ code: 'INVALID_OPTIONS', message: expect.stringContaining('<store>.myshopify.com') });
+  });
+
   it.each<[string, unknown]>([
     ['no options', undefined],
     ['no domain', { storefrontAccessToken: 't' }],
@@ -73,6 +93,24 @@ describe('configureStorefront on the web', () => {
     await expect(web.configureStorefront(options as StorefrontOptions)).rejects.toMatchObject({
       code: 'INVALID_OPTIONS',
     });
+  });
+
+  it.each(['2026-1', '26-10', '2026-00', '2026-13', 'latest', 'Unstable', '2026-10/../x', '2026-10?a', '2026 10'])(
+    'rejects INVALID_OPTIONS for apiVersion %o',
+    async (apiVersion) => {
+      await expect(
+        web.configureStorefront({ storeDomain: 'shop.myshopify.com', storefrontAccessToken: 't', apiVersion }),
+      ).rejects.toMatchObject({ code: 'INVALID_OPTIONS', message: 'apiVersion must be YYYY-MM or unstable.' });
+    },
+  );
+
+  it.each([
+    [' unstable\n', 'unstable'],
+    ['  ', '2026-10'],
+  ])('reads apiVersion %o as %o', async (apiVersion, used) => {
+    await web.configureStorefront({ storeDomain: 'shop.myshopify.com', storefrontAccessToken: 't', apiVersion });
+    await web.presentCart(OPTIONS);
+    expect(web.requests[0].url).toBe(`https://shop.myshopify.com/api/${used}/graphql.json`);
   });
 
   it('keeps the settings for presentCart, trimmed, with the given apiVersion', async () => {

@@ -45,6 +45,7 @@ Every method in this section rejects `UNIMPLEMENTED` on the web.
 | `getCustomerProfile` | ✅ | ✅ | ❌ | |
 | `deleteCustomerAddress` | ✅ | ✅ | ❌ | |
 | `setDefaultCustomerAddress` | ✅ | ✅ | ❌ | |
+| `registerDevice` | ✅ | ✅ | ❌ | Unit tested on both platforms; not yet run on a device against a real server. See [Register a device](../../guides/register-device/). |
 
 </div>
 

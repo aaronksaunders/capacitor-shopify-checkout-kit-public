@@ -51,7 +51,7 @@ See Capacitor's [Getting Started](https://capacitorjs.com/docs/getting-started) 
 
 ## Capacitor 8
 
-New Capacitor 8 apps target iOS 15.0 and Android API 24. The plugin needs iOS 16.0 and API 26, so raise both before `npx cap sync`. Capacitor 9 apps already have these values.
+New Capacitor 8 apps target iOS 15.0 and Android API 24. The plugin needs iOS 16.0 and API 26, so raise both before `npx cap sync`. Capacitor 9 apps already have these values. The Capacitor 8 CLI needs Node 22 or later.
 
 - **iOS:** in Xcode, select the App target and set **Minimum Deployments** (iOS Deployment Target) to 16.0. In `ios/App/App.xcodeproj/project.pbxproj` that is every `IPHONEOS_DEPLOYMENT_TARGET = 15.0;` changed to `16.0`. With CocoaPods, also set `platform :ios, '16.0'` in `ios/App/Podfile`.
 - **Android:** set `minSdkVersion = 26` in `android/variables.gradle`.
@@ -65,7 +65,7 @@ Nothing else differs: the plugin, its API and the steps below are the same for C
 In your app:
 
 ```bash
-npm install capacitor-shopify-checkout-kit@beta
+npm install capacitor-shopify-checkout-kit
 npm run build   # your app's web build
 npx cap sync
 ```
@@ -145,7 +145,7 @@ export async function answerLocationRequests(): Promise<void> {
 
 ## Configuration
 
-No configuration in `capacitor.config` is required: the plugin reads no `capacitor.config` options, so there is no `plugins.ShopifyCheckoutKit` entry to add. Configure the plugin at runtime with `configure()`; every option is listed under [`ConfigureOptions`](/reference/api/#configureoptions) in the API section. Omitted keys keep their current value. Changing the configuration clears any preloaded checkout.
+The only `capacitor.config` option is `plugins.ShopifyCheckoutKit.deviceServerOrigins`, needed only for [`registerDevice`](/reference/api/#registerdevice): a list of the origins of your own server, for example `['https://app.example.com']` (see the [guide](/guides/register-device/)). Everything else is configured at runtime with `configure()`; every option is listed under [`ConfigureOptions`](/reference/api/#configureoptions) in the API section. Omitted keys keep their current value. Changing the configuration clears any preloaded checkout.
 
 ```ts
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';

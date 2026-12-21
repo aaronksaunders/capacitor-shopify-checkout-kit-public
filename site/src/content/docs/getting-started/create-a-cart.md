@@ -43,3 +43,4 @@ Notes:
 - `checkoutUrl` is an `https://` URL. The plugin rejects any other URL with `INVALID_URL`.
 - Keep the cart `id` if you want to add lines later with `cartLinesAdd`, then use the `checkoutUrl` that mutation returns.
 - A cart can be checked out once. After `checkoutComplete`, create a new cart.
+- The sample app's Storefront client is in [`example-app/src/storefront.ts`](../example-app/src/storefront.ts).

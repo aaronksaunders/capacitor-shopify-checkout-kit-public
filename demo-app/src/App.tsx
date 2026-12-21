@@ -1,10 +1,11 @@
-/** The app shell: routes, and the one component that turns checkout outcomes into navigation and messages. */
+/** The app shell: routes, the "Welcome back" sheet, and the one component that turns checkout outcomes into navigation and messages. */
 import { IonApp, IonRouterOutlet, useIonAlert, useIonRouter, useIonToast } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { checkmarkCircleOutline } from 'ionicons/icons';
 import { useEffect, useMemo } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 
+import { WelcomeBack } from './components/account/WelcomeBack';
 import { checkPendingOrder, onCheckoutOutcome } from './checkout/checkout';
 import { applyEffect } from './checkout/outcomes';
 import { followUpPendingOrder } from './checkout/pendingOrder';
@@ -113,6 +114,7 @@ export function App() {
     <IonApp>
       <IonReactRouter>
         <CheckoutOutcomes />
+        <WelcomeBack />
         <IonRouterOutlet>
           <Route path="/home" element={<HomePage />} />
           <Route path="/product/:handle" element={<ProductPage />} />

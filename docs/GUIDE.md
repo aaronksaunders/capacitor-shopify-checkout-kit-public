@@ -9,7 +9,7 @@ Follow these sections in order the first time:
 3. [Present checkout](#present-checkout). Or do both in one call with [`presentCart`](#buy-now-with-presentcart).
 4. [Run it on a device](#run-it-on-a-device).
 5. [A complete example](#a-complete-example): one file you can copy.
-6. Optional: [customer sign-in](#customer-sign-in): store and app setup, then sign in, attach the customer to the cart, check out and sign out.
+6. Optional: [customer sign-in](#customer-sign-in): store and app setup, then sign in, attach the customer to the cart, check out and sign out. Then, if you like, [order history](#order-history) and [biometric sign-in](../packages/biometric-sign-in/README.md).
 
 The rest is reference: [the event lifecycle](#the-event-lifecycle), [preloading](#preloading), [appearance and theming](#appearance-and-theming), [links](#links-inside-checkout), [wallets](#wallets-in-checkout), [location requests](#location-requests), [closing checkout from code](#close-checkout-from-code), [error handling](#error-handling), [reading checkout data](#reading-checkout-data), [the web fallback](#the-web-fallback), [testing your integration](#testing-your-integration), [troubleshooting](#troubleshooting), the [FAQ](#faq) and a [glossary](#glossary). Material for plugin contributors and for migrating from v3 is [at the end](#for-plugin-contributors).
 ## Before you start
@@ -31,7 +31,7 @@ The scope names come from Shopify's access-scope reference. The Headless channel
 
 Without these permissions, the Storefront API answers with an error in the GraphQL `errors` array, or the product query returns an empty list. We have not confirmed Shopify's exact error text.
 
-Your store domain is the `*.myshopify.com` domain, written below as `{your-store}.myshopify.com`. You find it in Shopify admin under Settings → Domains.
+Your store domain is the `*.myshopify.com` domain, written below as `{your-store}.myshopify.com`. You find it in Shopify admin under Settings → Domains. The plugin accepts only this form in `storeDomain`, not a custom domain, because it sends tokens to that host.
 
 > **Warning: keep secrets out of the app.**
 >
@@ -68,7 +68,7 @@ export async function firstVariantId(storeDomain: string, storefrontAccessToken:
 
 **Symptoms:** an empty `products` list means the product is not published to the Headless storefront, or the token lacks the product listings permission. An error from `cartCreate` (next section) usually means the token lacks the checkouts permissions.
 
-`2026-10` is the Storefront API version this plugin was tested with. Shopify retires old versions, so use a [currently supported version](https://shopify.dev/docs/api/usage/versioning).
+`2026-10` is the Storefront API version this plugin was tested with. `apiVersion` takes `YYYY-MM` or `unstable`; anything else rejects `INVALID_OPTIONS`. Shopify retires old versions, so use a [currently supported version](https://shopify.dev/docs/api/usage/versioning).
 
 ### 3. Development stores have a storefront password
 
@@ -932,7 +932,8 @@ export async function openOrder(orderId: string) {
 ```
 
 - **Lookup.** `getCustomerOrder` and `getOrderTracking` take exactly one of `orderId` (a `gid://shopify/Order/...` from a list) or `orderNumber` (what the customer sees, with or without `#`). Both or neither rejects `INVALID_OPTIONS`. A number is searched among the customer's own orders and only an exact match counts, so `1042` never returns `#10420`. No match rejects `ORDER_NOT_FOUND`. Only the signed-in customer's orders can be found.
-- **Linking a line back to the product.** Each line carries `productId`, `variantId` and `sku` when the order has them. They are absent for a custom line and after the product or variant was deleted, so a missing `productId` means "cannot link". The IDs are the Storefront API's global IDs: look the handle up with `product(id: $productId) { handle }` (it is `null` when the store no longer sells the product, so show "no longer available" rather than an empty page), and use `variantId` for "Buy again" in `cartLinesAdd`. The demo app does this from the order detail screen.- **What an order carries.** Beyond lines, totals and addresses, `getCustomerOrder` returns what a receipt screen needs: `confirmationNumber` (the code on the confirmation email, also on the list's summaries), `cancelReason` (`customer`, `declined`, `fraud`, `inventory`, `staff` or `other`) on a cancelled order, `refunds` (oldest first, each with `amount`, `createdAt` and the return's name when there is one) with `totalRefunded` (absent when nothing was refunded), `discounts` (`code`, `automatic`, `manual` or `script`, each with its title) and a line's `totalDiscount`, the `shippingMethod` (title and price), the `billingAddress`, `payment` (`status`, `paid`, `outstanding`), `edited` (the order changed after it was placed), `requiresShipping` (`false` for digital goods, so do not show a shipping step) and `returnable` (at least one line can still be returned). Handle `payment.status` values you do not know. The API gives no card brand or last four digits, so a receipt cannot show them.
+- **Linking a line back to the product.** Each line carries `productId`, `variantId` and `sku` when the order has them. They are absent for a custom line and after the product or variant was deleted, so a missing `productId` means "cannot link". The IDs are the Storefront API's global IDs: look the handle up with `product(id: $productId) { handle }` (it is `null` when the store no longer sells the product, so show "no longer available" rather than an empty page), and use `variantId` for "Buy again" in `cartLinesAdd`. The demo app does this from the order detail screen.
+- **What an order carries.** Beyond lines, totals and addresses, `getCustomerOrder` returns what a receipt screen needs: `confirmationNumber` (the code on the confirmation email, also on the list's summaries), `cancelReason` (`customer`, `declined`, `fraud`, `inventory`, `staff` or `other`) on a cancelled order, `refunds` (oldest first, each with `amount`, `createdAt` and the return's name when there is one) with `totalRefunded` (absent when nothing was refunded), `discounts` (`code`, `automatic`, `manual` or `script`, each with its title) and a line's `totalDiscount`, the `shippingMethod` (title and price), the `billingAddress`, `payment` (`status`, `paid`, `outstanding`), `edited` (the order changed after it was placed), `requiresShipping` (`false` for digital goods, so do not show a shipping step) and `returnable` (at least one line can still be returned). Handle `payment.status` values you do not know. The API gives no card brand or last four digits, so a receipt cannot show them.
 - **Shipment timeline.** Each shipment has `isPickedUp` (a pickup order the customer already collected) and `events`: Shopify's tracking events oldest first, each `{ status, happenedAt }`, at most 20. `status` is one of `labelPurchased`, `labelPrinted`, `readyForPickup`, `pickedUp`, `carrierPickedUp`, `inTransit`, `outForDelivery`, `attemptedDelivery`, `delivered`, `delayed`, `failure`, `confirmed` or `unknown`; show `unknown` as a generic step.
 - **Tracking.** `getOrderTracking` returns the order's `status`, its `statusPageUrl`, its shipments (carrier, tracking number and tracking link from the first tracking entry, and the shipment's `status`) and `estimatedDeliveryAt`, the latest estimate among shipments that are not delivered or failed. It does not fetch line items, so it is the cheaper call.
 - **Shipment status** comes from Shopify's latest shipment event (`delivered`, `inTransit`, `pending`, `failed`); a fulfilment that succeeded but has no event yet counts as `inTransit`. `pending` means a label exists but the carrier has not scanned the parcel; the order can already be `fulfilled` (the merchant marked it shipped), so word it as "waiting for the carrier", not "getting ready to ship" (the demo does). Shipments are oldest first. `estimatedDeliveryAt` is only there when Shopify has one.
@@ -942,6 +943,76 @@ export async function openOrder(orderId: string) {
 - **Limits.** A page has at most 50 orders; an order returns at most 50 lines and 20 shipments, and `hasMoreLineItems` / `hasMoreFulfillments` are `true` when there were more, so show "and more" instead of a silently short order (the full order is on `statusPageUrl`). The plugin does not push shipping updates: ask again when the screen opens or the app returns to the foreground.
 
 The demo app has an Orders screen built on these calls (list, search, sort, load more, and an order detail with the receipt fields, shipment timeline and product links) and a profile card, reached from Settings once someone is signed in.
+## Registering a device with your own server
+
+> Added in 0.3.0. It is unit tested on iOS and Android, and has not yet been run on a device against a real server (see [Test coverage](#test-coverage)).
+
+`registerDevice` sends this device's push tokens to a server you run, so the server can push to the signed-in customer (order updates, Live Activities). The plugin makes the request itself, from native code:
+
+```http
+POST <serverUrl>/devices
+Authorization: Bearer <the signed-in customer's Customer Account access token>
+Content-Type: application/json
+
+{ "platform": "ios" | "android", "pushToken": "...", "liveActivityToken": "...", "pushToStartToken": "...", "appVersion": "..." }
+```
+
+`liveActivityToken`, `pushToStartToken` and `appVersion` are left out when you do not pass them. The server answers HTTP 200 to accept; anything else rejects.
+
+```ts
+import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
+import type { RegisterDeviceRejectCode } from 'capacitor-shopify-checkout-kit';
+
+/** Registers this device after sign-in, and again whenever the push token changes. */
+export async function registerThisDevice(pushToken: string): Promise<boolean> {
+  try {
+    await ShopifyCheckoutKit.registerDevice({
+      serverUrl: 'https://app.example.com',
+      pushToken,
+      platform: 'ios',
+      appVersion: '1.0.0',
+    });
+    return true;
+  } catch (error) {
+    const code = (error as { code?: RegisterDeviceRejectCode }).code;
+    if (code === 'NOT_SIGNED_IN' || code === 'UNAUTHORIZED') return false; // sign in again, then retry
+    throw error;
+  }
+}
+```
+
+First list your server in the app's `capacitor.config.ts`; this is read only by native code:
+
+```ts
+const config = {
+  plugins: { ShopifyCheckoutKit: { deviceServerOrigins: ['https://app.example.com'] } },
+};
+export default config;
+```
+
+Why the plugin sends it and not your JavaScript: the plugin keeps the Customer Account tokens out of JavaScript on purpose. `registerDevice` reads the access token from the plugin's own session, refreshes it when needed (once more if your server answers 401), and puts it in the header natively. Your app passes only the push tokens. The token is never logged, never put in a rejection message and not sent on a redirect (a 3xx is a `SERVER_ERROR`). The `serverUrl` must match an origin (scheme, host, port) from `deviceServerOrigins` exactly: a script injected into your web view can call `registerDevice`, but with any other `serverUrl` it only gets `FORBIDDEN_SERVER`, and the token is not read or sent. What this does not stop: such a script can still make your own server register a device for the signed-in customer (calling with your real `serverUrl`), so your server must not trust the request body (see below). It also does not protect a `deviceServerOrigins` entry you list for a server you do not control.
+
+**Your server receives the customer's full Customer Account API access token.** With the default scopes it can read and change that customer's account, so use it only to identify the customer, and do not log or store it.
+
+**Signing out does not unregister the device.** The plugin has no unregister call, and `signOutCustomer` tells your server nothing. Remove the device from your server before you sign out, or it keeps receiving that customer's notifications. Your app has no access token to send with that request, only the push token. On the server, key registrations on the push token, so that a device belongs to one customer at a time and a later `registerDevice` moves it. A session that expires leaves the device registered too.
+
+On your server, treat the token as proof of who is calling: check it against the Customer Account API (a request with `Authorization: <token>` to `https://shopify.com/<shop id>/account/customer/api/<version>/graphql` asking for `{ customer { id } }`), take the customer ID from the answer, and store the device against that ID. Answer 401 for a missing or invalid token. Never accept a customer ID from the request body.
+
+Rules for `serverUrl`: `https://` with a host, and an origin from `deviceServerOrigins` (a list entry is an origin only: `https://host` or `https://host:port`; entries with a path, user info, query or fragment, or `http://` for any host but the three below, are ignored). Plain `http://` is accepted only for `localhost`, `127.0.0.1` and `10.0.2.2` (the Android emulator's name for your computer), for development, and only when listed in `deviceServerOrigins` too. No user info (credentials in the URL), query or fragment. Do not ship those `http://` origins in a release build: the token is then sent unencrypted to whatever answers there (on a phone, `localhost` is the phone itself, so any app listening on that port), and a script injected into your web view can ask for that. For example, add them to `deviceServerOrigins` only when an environment variable you set for development is present in `capacitor.config.ts`, and run `npx cap sync` again without it before you build a release.
+
+Local server testing needs the OS to allow cleartext too:
+
+- Android: allow cleartext traffic for that host (a `network-security-config` with `<domain-config cleartextTrafficPermitted="true">`, or `android:usesCleartextTraffic="true"` while developing).
+- iOS: App Transport Security blocks `http://`. Add to the app's `Info.plist` `NSAppTransportSecurity` with `NSAllowsLocalNetworking` set to `true`; Apple documents it as allowing unqualified host names (such as `localhost`), `.local` names and IP addresses (such as `127.0.0.1`) without turning ATS off for the rest of the app. Not verified on a device here. `10.0.2.2` is an Android emulator alias and does not exist on iOS; a physical phone cannot reach `localhost` on your computer and its LAN address is not accepted over `http://`, so use an `https://` tunnel for a device.
+
+Reject codes: `INVALID_ARGUMENT` (bad or empty URL, token or platform; nothing sent), `NOT_CONFIGURED` (also: no usable `deviceServerOrigins`), `FORBIDDEN_SERVER` (`serverUrl` not listed; nothing sent, token not read), `NOT_SIGNED_IN` (no session), `SESSION_EXPIRED`, `UNAUTHORIZED` (HTTP 401 after a token refresh), `SERVER_ERROR` (any other status but 200), `NETWORK_ERROR` (your server did not answer) and `REQUEST_FAILED` (the token refresh failed on the network or at Shopify, or an unexpected native error). Checks run in this order: `NOT_CONFIGURED` (`configureCustomerAccounts` not called, or no usable `deviceServerOrigins`), then `serverUrl` (`INVALID_ARGUMENT`, then `FORBIDDEN_SERVER`), then the other arguments (`INVALID_ARGUMENT`, even when nobody is signed in), then the session, then the request. Web rejects `UNIMPLEMENTED`. See [`registerDevice`](../README.md#registerdevice) in the API reference.
+
+## Biometric sign-in
+
+Returning customers can sign in with Face ID, Touch ID or a fingerprint instead of waiting for an emailed code. The plugin has no option for it: the separate package [`capacitor-shopify-biometric-sign-in`](../packages/biometric-sign-in/README.md) (`npm install capacitor-shopify-biometric-sign-in`) adds it on top of [Customer sign-in](#customer-sign-in). Its guide covers what the customer experiences, its limits, the setup and a complete screen.
+
+The biometric check is a JavaScript gate: it decides what your app shows, and the Shopify session is not bound to it in the Keychain or Keystore. While the app shows "signed out", any script in its WebView can still call `getCustomerOrders` and the plugin's other customer methods. Read [what it cannot do](../packages/biometric-sign-in/README.md#what-it-cannot-do) before you offer it.
+
 ## Appearance and theming
 
 There are two appearances:
@@ -1331,16 +1402,16 @@ With the Checkout Kit versions in the [compatibility table](../README.md#compati
 
 ### The sample app
 
-[`example-app/`](../example-app/README.md) is a small app that calls every method and logs every event on screen. To run it:
+[`example-app/`](../example-app/README.md) is a small app for trying checkout, customer sign-in (with Face ID or a fingerprint, through the [biometric sign-in package](../packages/biometric-sign-in/README.md)), orders and addresses, with events and call results logged on screen. To run it:
 
 1. In the repository root, run `npm install`.
 2. In `example-app/`, copy `.env.example` to `.env` and set `VITE_SHOPIFY_STORE_DOMAIN` and `VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN` (the public token only). Without `.env`, you can still paste a checkout URL.
-3. In `example-app/`, run `npm install`, then `npm run sync`.
+3. In `example-app/`, run `npm run plugin:refresh`, then `npm install`, then `npm run sync`. `plugin:refresh` comes first: it builds the sign-in package into `vendor/`, and `npm install` fails on a fresh clone while that file is missing.
 4. Run `npx cap run ios` or `npx cap run android`.
 
 On a development store, tick "Dev store password workaround (testing only)" before "Add to cart"; the app then adds `channel=headless-storefronts` to the checkout URL it fills in.
 
-Run `npm run sync` again after changing `.env`, the app or the plugin. The full steps are in [`example-app/README.md`](../example-app/README.md).
+Run `npm run sync` again after changing `.env`, the app, the plugin or the sign-in package. The full steps are in [`example-app/README.md`](../example-app/README.md).
 
 ### Test coverage
 
@@ -1354,8 +1425,9 @@ What has been run end to end against a live store, and what is still open. Items
 | Attach, prefilled checkout, session after relaunch, sign-out | iOS simulator and Android emulator (API 33) | Also: closing the sign-in page, sign-out offline (Android), "Don't keep activities" |
 | Order list, order detail, `getOrderTracking` | Physical iOS and Android devices, iOS simulator, Android emulator | Live store; fields checked against Customer Account API `2026-10`; mapping unit-tested on both platforms |
 | Sorting by total, search | Android emulator | Live store |
+| `registerDevice` | Android: JVM unit tests (`DeviceRegistrarTest`) against a local HTTP server, covering the `deviceServerOrigins` allowlist, argument checks, the 401 refresh and retry, no redirect following and no token in failures. iOS: `DeviceRegistrarTests` (XCTest) to the same expectations, run on the iOS Simulator. Web: rejects `UNIMPLEMENTED` (Vitest) | Fake servers only: no device has registered against a real server through the plugin yet |
 | `checkPendingCheckout` | iOS (cart that no longer exists); Android unit tests | Storefront API returns the cart before payment and `null` after |
-| Lost order: a real payment whose `checkoutComplete` was lost | iOS simulator | Shopify's test gateway; the app was ended about a second after "Pay now", and on relaunch `checkPendingCheckout` reported `ordered` and the sample app showed "Your order was placed" |
+| Lost order: a real payment whose `checkoutComplete` was lost | iOS simulator | Shopify's test gateway; the app was ended about a second after "Pay now", and on relaunch `checkPendingCheckout` reported `ordered` and the demo app showed "Your order was placed" |
 
 Not yet run against a store:
 
@@ -1365,6 +1437,7 @@ Not yet run against a store:
 | Customer sign-in | `presentation: 'system'` on Android (Auth Tab needs Chrome 137 or later, or Custom Tab); a cart attached more than an hour earlier; Shop and passkey sign-in; store credit, saved cards or B2B pricing for an attached customer |
 | Order history | Lookup by `orderNumber` (including stores with an order-number prefix or suffix); date filters; a second page; orders with refunds, discounts, several tracking events or more lines than one call returns; how soon a new order appears; search on product names |
 | Lost orders | A real payment whose `checkoutComplete` was lost, on Android |
+| `registerDevice` | A real device against a real server; a server that redirects or answers 401 after a refresh, on a device |
 | Wallets | Apple Pay and Google Pay through the plugin (coming soon) |
 
 ## Troubleshooting
@@ -1454,6 +1527,10 @@ Yes. It is the store's real checkout, so Shop Pay, discount codes and checkout e
 ### Does it work in a browser?
 
 Only as a fallback. See [The web fallback](#the-web-fallback).
+
+### Can customers sign in with Face ID or a fingerprint?
+
+Yes, after their first sign-in on the device, which is always Shopify's email code. The app keeps the plugin's Shopify session when they sign out and asks for Face ID before showing their account again. That check is made in JavaScript: it does not lock the session itself (see [Biometric sign-in](#biometric-sign-in)). The plugin has no option for it; the [`capacitor-shopify-biometric-sign-in`](../packages/biometric-sign-in/README.md) package does this.
 
 ### Can I read the order number?
 

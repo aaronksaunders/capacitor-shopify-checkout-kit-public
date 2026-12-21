@@ -21,6 +21,8 @@ import type {
   CustomerOrderLookup,
   CustomerOrderPage,
   CustomerProfile,
+  RegisterDeviceOptions,
+  RegisterDeviceResult,
   CustomerOrdersOptions,
   CustomerSession,
   OrderTracking,
@@ -59,6 +61,21 @@ export function assertCheckoutUrl(url: unknown): asserts url is string {
     throw invalidUrl(`Invalid checkout url: ${url}`);
   }
 }
+
+/**
+ * `value` lower-cased when it is a `<store>.myshopify.com` host, else `''`. The Storefront token is sent to this
+ * host, so no other is accepted. Same rule as `StoreDomain.kt` and `StoreDomain.swift`; keep the three in step.
+ */
+const storeDomainOf = (value: string): string => {
+  const domain = value.toLowerCase();
+  return /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(domain) ? domain : '';
+};
+
+/**
+ * `value` when it is `YYYY-MM` or `unstable`, else `''`. It is part of request URLs, so nothing else is accepted.
+ * Same rule as `ApiVersion.kt` and `ApiVersion.swift`; keep the three in step.
+ */
+const apiVersionOf = (value: string): string => (/^(\d{4}-(0[1-9]|1[0-2])|unstable)$/.test(value) ? value : '');
 
 /** Storefront API version used when `configureStorefront` is given none; the same default as iOS and Android. */
 const DEFAULT_API_VERSION = '2026-10';
@@ -212,17 +229,19 @@ export class ShopifyCheckoutKitWeb extends WebPlugin implements ShopifyCheckoutK
   /**
    * Keeps the settings, trimmed, in memory for `presentCart`; `apiVersion` defaults to `2026-10`.
    * Makes no request. Rejects `INVALID_OPTIONS`, keeping the earlier settings, when the domain or
-   * token is missing or blank, or the domain contains `/` or `:` (a scheme, path or port).
+   * token is missing or blank, the domain is not a `<store>.myshopify.com` host (see `storeDomainOf`), or a
+   * non-blank `apiVersion` is neither `YYYY-MM` nor `unstable` (see `apiVersionOf`).
    */
   async configureStorefront(options: StorefrontOptions): Promise<void> {
     /** `value` trimmed, or `''` when it is not a string. */
     const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
-    const storeDomain = text(options?.storeDomain);
+    const storeDomain = storeDomainOf(text(options?.storeDomain));
     const storefrontAccessToken = text(options?.storefrontAccessToken);
-    if (!storeDomain || /[/:]/.test(storeDomain) || !storefrontAccessToken) {
-      throw rejection('INVALID_OPTIONS', 'storeDomain (host only) and storefrontAccessToken are required.');
+    if (!storeDomain || !storefrontAccessToken) {
+      throw rejection('INVALID_OPTIONS', 'storeDomain (<store>.myshopify.com) and storefrontAccessToken are required.');
     }
-    const apiVersion = text(options.apiVersion) || DEFAULT_API_VERSION;
+    const apiVersion = apiVersionOf(text(options.apiVersion) || DEFAULT_API_VERSION);
+    if (!apiVersion) throw rejection('INVALID_OPTIONS', 'apiVersion must be YYYY-MM or unstable.');
     this.storefront = { storeDomain, storefrontAccessToken, apiVersion };
   }
 
@@ -370,5 +389,10 @@ export class ShopifyCheckoutKitWeb extends WebPlugin implements ShopifyCheckoutK
   /** Rejects `UNIMPLEMENTED`; see `configureCustomerAccounts`. */
   async getOrderTracking(_options: CustomerOrderLookup): Promise<OrderTracking> {
     throw this.unimplemented('Customer accounts are only available on iOS and Android.');
+  }
+
+  /** Rejects `UNIMPLEMENTED`: the customer's access token exists only in the native session. */
+  async registerDevice(_options: RegisterDeviceOptions): Promise<RegisterDeviceResult> {
+    throw this.unimplemented('registerDevice is only available on iOS and Android.');
   }
 }

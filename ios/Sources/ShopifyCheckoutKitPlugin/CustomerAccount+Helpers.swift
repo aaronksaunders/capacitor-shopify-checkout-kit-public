@@ -1,6 +1,6 @@
 import Foundation
 
-/// Stateless helpers of `CustomerAccount`: token-endpoint and `NOT_SIGNED_IN` failures, and form encoding. Kept
+/// Stateless helpers of `CustomerAccount`: loading the stored session, token-endpoint and `NOT_SIGNED_IN` failures, and form encoding. Kept
 /// out of the actor body because they touch no actor state. The lock-protected values the actor shares with other
 /// threads are at the end of the file.
 extension CustomerAccount {
@@ -26,6 +26,30 @@ extension CustomerAccount {
                 + (value.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")
         }
         return Data(pairs.joined(separator: "&").utf8)
+    }
+
+    /// The session stored for `config.storageKey`, or nil. A blob that does not decode is deleted.
+    ///
+    /// Store domain: a session records the `CustomerAccountConfig.storeDomain` it was signed in under. For another
+    /// domain (same shop ID and client) this returns nil and leaves the stored session in place, so the access token
+    /// is only used with the domain the customer signed in under. A session stored before 0.3.0 has no domain: it is
+    /// kept and bound to this one, so an upgrade signs nobody out. When that write fails, `log` gets a line without
+    /// any values and the session is kept in memory.
+    static func loadSession(config: CustomerAccountConfig, store: CustomerSessionStore,
+                            log: (String) -> Void) -> StoredCustomerSession? {
+        guard let data = store.load(config.storageKey) else { return nil }
+        guard var session = try? JSONDecoder().decode(StoredCustomerSession.self, from: data) else {
+            store.delete(config.storageKey)
+            return nil
+        }
+        guard session.storeDomain == nil else {
+            return session.storeDomain == config.storeDomain ? session : nil
+        }
+        session.storeDomain = config.storeDomain
+        if !((try? JSONEncoder().encode(session)).map { store.save($0, for: config.storageKey) } ?? false) {
+            log("Customer session not persisted; it is kept in memory until the app exits.")
+        }
+        return session
     }
 
     /// `NOT_SIGNED_IN` because no session is stored.

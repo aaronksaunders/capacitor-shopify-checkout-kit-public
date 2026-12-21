@@ -6,7 +6,7 @@ The client side of an AI shopping assistant for Capacitor apps: chat, a real Sho
 cart, and native checkout through `capacitor-shopify-checkout-kit`.
 
 **Testing:** its own tests use fakes: synthetic Storefront responses, a
-fake plugin and a scripted model. It has also been tested inside [the sample app](../../demo-app/README.md#ai-assistant),
+fake plugin and a scripted model. It has also been tested inside [the sample app](../../demo-app/README.md#ai-assistant-preview),
 with the checkout kit plugin, on iOS and Android, against a development store. The models used were
 Claude (`claude-sonnet-5-5`) and a local Qwen model (`qwen3:14b` on Ollama).
 
@@ -55,7 +55,7 @@ checkout, errors, native setup and a working example.
 ## Install
 
 ```sh
-npm install capacitor-shopify-checkout-kit@beta capacitor-shopify-assistant@beta
+npm install capacitor-shopify-checkout-kit capacitor-shopify-assistant@beta
 ```
 
 It is ESM only. `capacitor-shopify-checkout-kit` (0.2.0 or later) is an optional peer used for types
@@ -91,7 +91,7 @@ export const assistant = createAssistant({
 | Option | Required | Meaning |
 | --- | --- | --- |
 | `plugin` | yes | `ShopifyCheckoutKit`. |
-| `storefront` | yes | `storeDomain`, `storefrontAccessToken` (the public one) and optionally `apiVersion` (default `2026-10`). |
+| `storefront` | yes | `storeDomain` (the `<store>.myshopify.com` domain: the plugin's checkout settings accept no other), `storefrontAccessToken` (the public one) and optionally `apiVersion` (default `2026-10`). |
 | `endpoint` | yes | Absolute `http(s)` URL of the chat endpoint (POST, server-sent events). |
 | `getSessionToken` | yes | Returns the bearer token for the chat endpoint. It is called with `{ refresh: true }` after a 401, and the request is retried once. |
 | `storage` | no | Where the cart id is saved. Default `localStorage`. |

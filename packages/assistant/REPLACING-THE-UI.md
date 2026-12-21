@@ -139,7 +139,7 @@ has no React in it, so any framework works.
 ## 2. Install
 
 ```sh
-npm install capacitor-shopify-checkout-kit@beta capacitor-shopify-assistant@beta
+npm install capacitor-shopify-checkout-kit capacitor-shopify-assistant@beta
 ```
 
 The package is ESM only.

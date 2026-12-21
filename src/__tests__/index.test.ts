@@ -36,4 +36,21 @@ describe('index', () => {
     expectTypeOf<entry.PreloadStateChangeEvent>().toEqualTypeOf<definitions.PreloadStateChangeEvent>();
     expectTypeOf<entry.ShopifyCheckoutKitEventName>().toEqualTypeOf<definitions.ShopifyCheckoutKitEventName>();
   });
+
+  // Checked by `npm run typecheck`.
+  it('types registerDevice: tokens and platform in, { ok: true } out, documented reject codes', () => {
+    expectTypeOf<
+      Parameters<entry.ShopifyCheckoutKitPlugin['registerDevice']>[0]
+    >().toEqualTypeOf<definitions.RegisterDeviceOptions>();
+    expectTypeOf<definitions.RegisterDeviceOptions['platform']>().toEqualTypeOf<'ios' | 'android'>();
+    expectTypeOf<definitions.RegisterDeviceOptions['pushToken']>().toEqualTypeOf<string>();
+    expectTypeOf<definitions.RegisterDeviceOptions['liveActivityToken']>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<ReturnType<entry.ShopifyCheckoutKitPlugin['registerDevice']>>().toEqualTypeOf<
+      Promise<definitions.RegisterDeviceResult>
+    >();
+    expectTypeOf<definitions.RegisterDeviceResult>().toEqualTypeOf<{ ok: true }>();
+    expectTypeOf<
+      'UNAUTHORIZED' | 'SERVER_ERROR' | 'NETWORK_ERROR' | 'INVALID_ARGUMENT' | 'NOT_SIGNED_IN'
+    >().toExtend<definitions.RegisterDeviceRejectCode>();
+  });
 });

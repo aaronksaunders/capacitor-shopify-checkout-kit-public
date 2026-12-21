@@ -8,6 +8,9 @@ android {
 }
 
 dependencies {
+    implementation project(':capacitor-app')
+    implementation project(':capacitor-preferences')
+    implementation project(':capgo-capacitor-native-biometric')
     implementation project(':capacitor-shopify-checkout-kit')
 
 }

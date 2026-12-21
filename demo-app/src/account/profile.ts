@@ -17,6 +17,7 @@ import type {
 import { ShopifyCheckoutKit } from 'capacitor-shopify-checkout-kit';
 
 import { createStore } from '../lib/store';
+import { accounts } from './accounts';
 
 /** A BCP 47 tag the plugin accepts (letters, digits and hyphens, starting with a 2 to 3 letter language). */
 const LOCALE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
@@ -61,7 +62,7 @@ export function resetProfile(): void {
 }
 
 /**
- * Reads the signed-in customer's profile and remembers it in `profileStore`, unless the customer changed
+ * Reads the signed-in customer's profile (through `accounts.customerRead`) and remembers it in `profileStore`, unless the customer changed
  * (`resetProfile`) or an address change finished while the read was in flight: then the read is older than
  * what the store holds, so it is returned but not stored. Rejects like the plugin (`NOT_SIGNED_IN`,
  * `REQUEST_FAILED`...).
@@ -69,7 +70,7 @@ export function resetProfile(): void {
 export async function loadProfile(): Promise<CustomerProfile> {
   const generation = customerGeneration;
   const writesAtStart = writesFinished;
-  const profile = await ShopifyCheckoutKit.getCustomerProfile();
+  const profile = await accounts.customerRead(() => ShopifyCheckoutKit.getCustomerProfile());
   if (generation === customerGeneration && writesAtStart === writesFinished) profileStore.set(profile);
   return profile;
 }

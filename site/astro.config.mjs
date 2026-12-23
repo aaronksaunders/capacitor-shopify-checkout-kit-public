@@ -8,6 +8,21 @@ import starlight from '@astrojs/starlight';
 import relativeLinks from 'astro-relative-links';
 
 const base = process.env.SITE_BASE ?? '/';
+
+// Google Analytics 4, inlined on every page. Nothing loads or is sent on localhost. Every page is a
+// full load (no client-side router), so gtag's own page view is the only one needed.
+const analytics = `(function(){
+var id='G-ZYTT7CRTH8',h=location.hostname;
+if(!h||h==='localhost'||h==='127.0.0.1'||h==='[::1]')return;
+window.dataLayer=window.dataLayer||[];
+function gtag(){window.dataLayer.push(arguments)}
+gtag('js',new Date());
+gtag('config',id);
+var s=document.createElement('script');
+s.async=true;
+s.src='https://www.googletagmanager.com/gtag/js?id='+id;
+document.head.appendChild(s);
+})();`
 const integrations = [
   starlight({
     title: 'Capacitor Shopify Checkout Kit',
@@ -15,6 +30,7 @@ const integrations = [
     // Link preview images (1200x630, in public/). The URLs are absolute because link scrapers
     // need them. assistant/index.mdx overrides the image in its frontmatter.
     head: [
+      { tag: 'script', content: analytics },
       { tag: 'meta', attrs: { property: 'og:image', content: 'https://aaronksaunders.github.io/capacitor-shopify-checkout-kit-public/og-image.png' } },
       { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
       { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://aaronksaunders.github.io/capacitor-shopify-checkout-kit-public/og-image.png' } },

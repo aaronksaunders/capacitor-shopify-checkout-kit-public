@@ -13,4 +13,6 @@ cd site && npm ci && npm run dev
 
 Deploy: `.github/workflows/deploy-docs.yml` builds and deploys to GitHub Pages from the public repository (see "Docs site" in CONTRIBUTING.md). Live download and CI badges appear only when `PUBLIC_LIVE_BADGES=1`, which the workflow sets.
 
+The site loads Google Analytics 4 (`G-ZYTT7CRTH8`, the inline script in `astro.config.mjs`) on every page, except on localhost.
+
 `scripts/indexify.py` and `RELATIVE=1` are only for previews on hosts that do not serve `index.html` for a directory.
